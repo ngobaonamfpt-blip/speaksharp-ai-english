@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
   CheckCircle2,
@@ -15,7 +16,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { CEFRLevel, DebateTopic, TopicCategory } from '../types';
+import { CEFRLevel, DebateTopic, GlobalSuccessGrade, TopicCategory } from '../types';
 import { Reveal } from './Reveal';
 
 interface TopicLibraryProps {
@@ -31,6 +32,7 @@ interface TopicLibraryProps {
 
 const CATEGORIES: Array<'Tất cả' | TopicCategory> = [
   'Tất cả',
+  'Global Success',
   'THCS & Đời sống',
   'IELTS Speaking',
   'Hùng biện WSDC',
@@ -40,7 +42,11 @@ const CATEGORIES: Array<'Tất cả' | TopicCategory> = [
 
 const LEVELS: Array<'Tất cả' | CEFRLevel> = ['Tất cả', 'A2', 'B1', 'B2', 'C1'];
 
+const GRADES: Array<'Tất cả' | GlobalSuccessGrade> = ['Tất cả', 6, 7, 8, 9];
+
 const TOPIC_CATEGORY_IMAGES: Record<TopicCategory, string> = {
+  'Global Success':
+    'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80',
   'THCS & Đời sống':
     'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80',
   'IELTS Speaking':
@@ -88,6 +94,7 @@ export const TopicLibrary: React.FC<TopicLibraryProps> = ({
   onUnlockPro,
 }) => {
   const [selectedCat, setSelectedCat] = useState<'Tất cả' | TopicCategory>(initialCategory);
+  const [selectedGrade, setSelectedGrade] = useState<'Tất cả' | GlobalSuccessGrade>('Tất cả');
   const [selectedLevel, setSelectedLevel] = useState<'Tất cả' | CEFRLevel>('Tất cả');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -167,6 +174,7 @@ export const TopicLibrary: React.FC<TopicLibraryProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return topics.filter((t) => {
       const catOk = selectedCat === 'Tất cả' || t.category === selectedCat;
+      const gradeOk = selectedGrade === 'Tất cả' || t.grade === selectedGrade;
       const lvlOk = selectedLevel === 'Tất cả' || t.level === selectedLevel;
       const favOk = !onlyFavorites || favorites.includes(t.id);
       const searchOk =
@@ -177,9 +185,9 @@ export const TopicLibrary: React.FC<TopicLibraryProps> = ({
         t.keyVocab.some(
           (v) => v.word.toLowerCase().includes(q) || v.meaningVi.toLowerCase().includes(q)
         );
-      return catOk && lvlOk && favOk && searchOk;
+      return catOk && gradeOk && lvlOk && favOk && searchOk;
     });
-  }, [topics, selectedCat, selectedLevel, onlyFavorites, favorites, searchQuery]);
+  }, [topics, selectedCat, selectedGrade, selectedLevel, onlyFavorites, favorites, searchQuery]);
 
   const completedCount = topics.filter((t) => completedTopicIds.includes(t.id)).length;
   const freeCount = topics.filter((t) => !t.isPro).length;
@@ -257,12 +265,46 @@ export const TopicLibrary: React.FC<TopicLibraryProps> = ({
           {CATEGORIES.map((c) => (
             <button
               key={c}
-              onClick={() => setSelectedCat(c)}
+              onClick={() => {
+                setSelectedCat(c);
+                if (c !== 'Tất cả' && c !== 'Global Success') setSelectedGrade('Tất cả');
+              }}
               className={`seg-btn ${selectedCat === c ? 'active' : ''}`}
             >
-              {c}
+              {c === 'Global Success' ? '📘 SGK Global Success' : c}
             </button>
           ))}
+        </div>
+
+        {/* Grade 6–9 Quick Filter Pills */}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>Lọc theo khối lớp SGK:</span>
+          {GRADES.map((g) => {
+            const active = selectedGrade === g;
+            return (
+              <button
+                key={String(g)}
+                type="button"
+                onClick={() => {
+                  setSelectedGrade(g);
+                  if (g !== 'Tất cả') setSelectedCat('Global Success');
+                }}
+                style={{
+                  padding: '4px 11px',
+                  borderRadius: 999,
+                  border: active ? '1.5px solid #0284c7' : '1px solid var(--border)',
+                  background: active ? '#e0f2fe' : '#ffffff',
+                  color: active ? '#0369a1' : 'var(--text)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                {g === 'Tất cả' ? 'Tất cả khối' : `Lớp ${g} (12 Unit)`}
+              </button>
+            );
+          })}
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -518,9 +560,10 @@ export const TopicLibrary: React.FC<TopicLibraryProps> = ({
       )}
 
       {/* Quick Warm-up Preview Modal */}
-      {previewTopic && (
-        <div className="modal-backdrop" onClick={() => setPreviewTopic(null)}>
-          <div className="modal-box" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
+      {previewTopic &&
+        createPortal(
+          <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 9999 }} onClick={() => setPreviewTopic(null)}>
+            <div className="modal-box" style={{ maxWidth: 560, maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 12 }}>
               <div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6 }}>
@@ -653,13 +696,15 @@ export const TopicLibrary: React.FC<TopicLibraryProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Custom Topic Modal */}
-      {showCustomModal && (
-        <div className="modal-backdrop" onClick={() => setShowCustomModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+      {showCustomModal &&
+        createPortal(
+          <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 9999 }} onClick={() => setShowCustomModal(false)}>
+            <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h3 className="display-font" style={{ fontSize: 18, fontWeight: 800 }}>
                 Tạo Chủ Đề Phản Biện Riêng
@@ -743,7 +788,8 @@ export const TopicLibrary: React.FC<TopicLibraryProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

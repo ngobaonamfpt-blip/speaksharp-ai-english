@@ -18,7 +18,20 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { DebateTopic } from '../types';
+import { DebateTopic, GlobalSuccessGrade } from '../types';
+import { GLOBAL_SUCCESS_GRADE_META } from '../data/globalSuccessTopics';
+
+type LearningTrack = 'g6' | 'g7' | 'g8' | 'g9' | 'ielts';
+
+const TRACK_STORAGE_KEY = 'speaksharp_learning_track_v1';
+
+const TRACK_TABS: Array<{ id: LearningTrack; label: string; sub: string; accent: string }> = [
+  { id: 'g6', label: '📘 Lớp 6', sub: 'Global Success', accent: '#0284c7' },
+  { id: 'g7', label: '📗 Lớp 7', sub: 'Global Success', accent: '#059669' },
+  { id: 'g8', label: '📙 Lớp 8', sub: 'Global Success', accent: '#d97706' },
+  { id: 'g9', label: '📕 Lớp 9', sub: 'Global Success', accent: '#be123c' },
+  { id: 'ielts', label: '🏆 Hùng biện & IELTS', sub: 'CEFR A2–C1', accent: '#141517' },
+];
 
 interface LearningPathProps {
   topics: DebateTopic[];
@@ -246,6 +259,25 @@ export const LearningPath: React.FC<LearningPathProps> = ({
   onOpenStore,
   onOpenSurvey,
 }) => {
+  const [selectedTrack, setSelectedTrack] = useState<LearningTrack>(() => {
+    try {
+      const saved = localStorage.getItem(TRACK_STORAGE_KEY) as LearningTrack | null;
+      if (saved && ['g6', 'g7', 'g8', 'g9', 'ielts'].includes(saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 'g7';
+  });
+
+  const handleSelectTrack = (track: LearningTrack) => {
+    setSelectedTrack(track);
+    try {
+      localStorage.setItem(TRACK_STORAGE_KEY, track);
+    } catch {
+      // ignore
+    }
+  };
+
   const [claimedChests, setClaimedChests] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(CHEST_STORAGE_KEY);
@@ -265,14 +297,61 @@ export const LearningPath: React.FC<LearningPathProps> = ({
     return m;
   }, [topics]);
 
-  // Any custom user-created topics not in the 5 preset units get appended to Unit 5!
+  const activeGrade: GlobalSuccessGrade | null =
+    selectedTrack === 'g6'
+      ? 6
+      : selectedTrack === 'g7'
+      ? 7
+      : selectedTrack === 'g8'
+      ? 8
+      : selectedTrack === 'g9'
+      ? 9
+      : null;
+
+  const activeUnits: CurriculumUnit[] = useMemo(() => {
+    if (!activeGrade) return CURRICULUM_UNITS;
+    const meta = GLOBAL_SUCCESS_GRADE_META[activeGrade];
+    return meta.sections.map((sec, idx) => ({
+      id: sec.id,
+      partLabel: sec.partLabel,
+      shortLabel: `Unit ${sec.unitNumbers[0]}–${sec.unitNumbers[2]}`,
+      title: sec.title,
+      subtitle: sec.subtitle,
+      cefr: meta.cefr,
+      bg: sec.bannerBg,
+      text: '#ffffff',
+      accent: sec.accentText,
+      topicIds: sec.unitNumbers.map((n) => `gs-g${activeGrade}-u${n}`),
+      chestId: `chest-${sec.id}`,
+      chestLabel: `Rương Phần ${idx + 1} (+${sec.chestXp} XP)`,
+      chestXp: sec.chestXp,
+      chestMinDone: 1,
+      guideTipVi: sec.guideTipVi,
+      guidePhrases: sec.guidePhrases,
+    }));
+  }, [activeGrade]);
+
+  // Any custom user-created topics (excluding Global Success units) get appended to IELTS Unit 5
   const assignedIds = useMemo(
     () => new Set(CURRICULUM_UNITS.flatMap((u) => u.topicIds)),
     []
   );
   const customTopics = useMemo(
-    () => topics.filter((t) => !assignedIds.has(t.id)),
-    [topics, assignedIds]
+    () => (activeGrade ? [] : topics.filter((t) => !t.grade && !assignedIds.has(t.id))),
+    [topics, assignedIds, activeGrade]
+  );
+
+  const trackTopicIds = useMemo(
+    () => [
+      ...activeUnits.flatMap((u) => u.topicIds),
+      ...customTopics.map((t) => t.id),
+    ],
+    [activeUnits, customTopics]
+  );
+
+  const completedInTrack = useMemo(
+    () => trackTopicIds.filter((id) => completedTopicIds.includes(id)).length,
+    [trackTopicIds, completedTopicIds]
   );
 
   const world3DDone =
@@ -282,8 +361,8 @@ export const LearningPath: React.FC<LearningPathProps> = ({
 
   const dailyXpProgress = Math.min(50, Math.max(0, totalXp - 120));
   const dailyLessonsDone = completedTopicIds.length;
-  const totalLessonsCount = topics.length;
-  const overallPct = Math.min(100, Math.round((completedTopicIds.length / Math.max(1, totalLessonsCount)) * 100));
+  const totalLessonsCount = trackTopicIds.length;
+  const overallPct = Math.min(100, Math.round((completedInTrack / Math.max(1, totalLessonsCount)) * 100));
 
   const showNotice = (msg: string) => {
     setToastMsg(msg);
@@ -370,9 +449,16 @@ export const LearningPath: React.FC<LearningPathProps> = ({
           )}
         </button>
 
-        <div className="path-node-label">{topic.titleVi}</div>
+        <div className="path-node-label">
+          {topic.unitNumber ? `Unit ${topic.unitNumber}: ${topic.title.replace(/^Lớp \d+ · Unit \d+:\s*/, '')}` : topic.titleVi}
+        </div>
+        {topic.unitNumber ? (
+          <div style={{ fontSize: 12, color: '#475569', fontWeight: 600, marginTop: -2, textAlign: 'center' }}>
+            {topic.titleVi.replace(/^Unit \d+:\s*/, '')}
+          </div>
+        ) : null}
         <span className="badge badge-slate" style={{ fontSize: 10.5 }}>
-          {topic.category} · {topic.level} · {topic.durationMin}p
+          {topic.grade ? `Global Success ${topic.grade}` : topic.category} · {topic.level} · {topic.durationMin}p
         </span>
       </div>
     );
@@ -403,35 +489,92 @@ export const LearningPath: React.FC<LearningPathProps> = ({
         </div>
       )}
 
-      {/* TOP CURRICULUM OVERVIEW + 5-UNIT QUICK-JUMP BAR */}
+      {/* TOP GRADE / TRACK SWITCHER + CURRICULUM OVERVIEW + QUICK-JUMP BAR */}
       <div
         className="card"
         style={{
           padding: '16px 20px',
           marginBottom: 20,
           display: 'grid',
-          gap: 12,
+          gap: 13,
         }}
       >
+        {/* 5-Track Selector: Global Success Lớp 6, 7, 8, 9 + Hùng biện & IELTS */}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {TRACK_TABS.map((tab) => {
+            const active = selectedTrack === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectTrack(tab.id)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  padding: '8px 14px',
+                  borderRadius: 12,
+                  border: active ? `2px solid ${tab.accent}` : '1.5px solid #e2e8f0',
+                  background: active ? tab.accent : '#ffffff',
+                  color: active ? '#ffffff' : '#141517',
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  boxShadow: active ? '0 4px 12px rgba(15,23,42,0.14)' : 'none',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <span>{tab.label}</span>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    padding: '2px 7px',
+                    borderRadius: 999,
+                    background: active ? 'rgba(255,255,255,0.2)' : '#f1f5f9',
+                    color: active ? '#ffffff' : '#64748b',
+                  }}
+                >
+                  {tab.sub}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="badge badge-indigo">5 Phần · {totalLessonsCount} Bài học + 4 Bản đồ 3D</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span className="badge badge-indigo">
+                {activeGrade
+                  ? `SGK Global Success · 12 Unit Lớp ${activeGrade}`
+                  : `5 Phần · ${totalLessonsCount} Bài học + 4 Bản đồ 3D`}
+              </span>
               <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-muted)' }}>
-                Lộ trình chuẩn CEFR A2 → C1
+                {activeGrade
+                  ? `Chuẩn CEFR ${GLOBAL_SUCCESS_GRADE_META[activeGrade].cefr}`
+                  : 'Lộ trình chuẩn CEFR A2 → C1'}
               </span>
             </div>
             <h1 className="display-font" style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }}>
-              Lộ trình Luyện nói & Phản biện SpeakSharp
+              {activeGrade
+                ? `Lộ trình Tiếng Anh Lớp ${activeGrade} — Global Success`
+                : 'Lộ trình Luyện nói & Phản biện SpeakSharp'}
             </h1>
+            {activeGrade && (
+              <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                {GLOBAL_SUCCESS_GRADE_META[activeGrade].subtitle}
+              </p>
+            )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ textAlign: 'right' }}>
               <div className="tabular" style={{ fontSize: 13.5, fontWeight: 800, color: '#141517' }}>
-                {completedTopicIds.length}/{totalLessonsCount} bài ({overallPct}%)
+                {completedInTrack}/{totalLessonsCount} bài ({overallPct}%)
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Thế giới 3D: {world3DDone}/13 nhiệm vụ
+                Tổng hoàn thành: {completedTopicIds.length} bài · 3D: {world3DDone}/13
               </div>
             </div>
             <button className="duo-btn-3d" style={{ padding: '7px 12px', fontSize: 12 }} onClick={onOpenSurvey}>
@@ -440,14 +583,14 @@ export const LearningPath: React.FC<LearningPathProps> = ({
           </div>
         </div>
 
-        {/* Overall CEFR Progress Track */}
+        {/* Overall Track Progress Bar */}
         <div className="duo-progress-track" style={{ height: 9 }}>
           <div className="duo-progress-fill" style={{ width: `${Math.max(6, overallPct)}%` }} />
         </div>
 
-        {/* 5-Unit Quick-Jump Pills */}
+        {/* Quick-Jump Section Pills */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {CURRICULUM_UNITS.map((u) => {
+          {activeUnits.map((u) => {
             const uTopics = u.topicIds.map((id) => topicMap.get(id)).filter(Boolean) as DebateTopic[];
             const doneInU = uTopics.filter((t) => completedTopicIds.includes(t.id)).length;
             return (
@@ -490,12 +633,12 @@ export const LearningPath: React.FC<LearningPathProps> = ({
       </div>
 
       <div className="learn-path-grid">
-        {/* CENTER: 5-UNIT WINDING DUOLINGO LEARNING PATH */}
+        {/* CENTER: WINDING DUOLINGO LEARNING PATH */}
         <div>
-          {CURRICULUM_UNITS.map((unit, uIdx) => {
+          {activeUnits.map((unit, uIdx) => {
             const unitTopics = [
               ...(unit.topicIds.map((id) => topicMap.get(id)).filter(Boolean) as DebateTopic[]),
-              ...(uIdx === CURRICULUM_UNITS.length - 1 ? customTopics : []),
+              ...(uIdx === activeUnits.length - 1 ? customTopics : []),
             ];
             const unitDoneCount = unitTopics.filter((t) => completedTopicIds.includes(t.id)).length;
             const chestClaimed = claimedChests.includes(unit.chestId);
@@ -628,7 +771,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                     >
                       {chestClaimed ? (
                         <Check size={26} strokeWidth={3} />
-                      ) : uIdx === CURRICULUM_UNITS.length - 1 ? (
+                      ) : uIdx === activeUnits.length - 1 ? (
                         <Trophy size={26} />
                       ) : (
                         <Gift size={26} />

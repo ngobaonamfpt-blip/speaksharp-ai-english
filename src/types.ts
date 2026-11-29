@@ -2,7 +2,10 @@ export type Persona = 'judge' | 'buddy';
 
 export type CEFRLevel = 'A2' | 'B1' | 'B2' | 'C1';
 
+export type GlobalSuccessGrade = 6 | 7 | 8 | 9;
+
 export type TopicCategory =
+  | 'Global Success'
   | 'THCS & Đời sống'
   | 'IELTS Speaking'
   | 'Hùng biện WSDC'
@@ -25,6 +28,8 @@ export interface DebateTopic {
   titleVi: string;
   motion: string;
   category: TopicCategory;
+  grade?: GlobalSuccessGrade;
+  unitNumber?: number;
   level: CEFRLevel;
   isPro: boolean;
   durationMin: number;

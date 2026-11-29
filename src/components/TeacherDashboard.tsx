@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, X } from 'lucide-react';
 import { DebateTopic, HomeworkAssignment, Persona, StudentRecord } from '../types';
 import { Reveal } from './Reveal';
@@ -20,7 +21,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
   const [showAssignModal, setShowAssignModal] = useState(false);
 
   const [hwTitle, setHwTitle] = useState('');
-  const [hwClass, setHwClass] = useState('11A1 — Chuyên Anh');
+  const [hwClass, setHwClass] = useState('7A1 — Global Success');
   const [hwTopicId, setHwTopicId] = useState(topics[0]?.id ?? '');
   const [hwPersona, setHwPersona] = useState<Persona>('judge');
   const [hwMinutes, setHwMinutes] = useState(15);
@@ -219,42 +220,45 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
       </Reveal>
 
       {/* Student Detail Modal */}
-      {selectedStudent && (
-        <div className="modal-backdrop" onClick={() => setSelectedStudent(null)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <div>
-                <h3 style={{ fontSize: 16, fontWeight: 700 }}>{selectedStudent.name}</h3>
-                <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                  {selectedStudent.className} · CEFR {selectedStudent.cefr}
-                </p>
+      {selectedStudent &&
+        createPortal(
+          <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 9999 }} onClick={() => setSelectedStudent(null)}>
+            <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div>
+                  <h3 style={{ fontSize: 16, fontWeight: 700 }}>{selectedStudent.name}</h3>
+                  <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                    {selectedStudent.className} · CEFR {selectedStudent.cefr}
+                  </p>
+                </div>
+                <button className="icon-btn" onClick={() => setSelectedStudent(null)}>
+                  <X size={14} />
+                </button>
               </div>
-              <button className="icon-btn" onClick={() => setSelectedStudent(null)}>
-                <X size={14} />
-              </button>
-            </div>
 
-            <div className="section-label">Lỗi sai thường gặp</div>
-            <ul style={{ paddingLeft: 18, fontSize: 13.5, color: 'var(--text-secondary)', marginBottom: 14, display: 'grid', gap: 4 }}>
-              {selectedStudent.commonMistakes.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
+              <div className="section-label">Lỗi sai thường gặp</div>
+              <ul style={{ paddingLeft: 18, fontSize: 13.5, color: 'var(--text-secondary)', marginBottom: 14, display: 'grid', gap: 4 }}>
+                {selectedStudent.commonMistakes.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
 
-            <div className="section-label">Chủ đề gần đây</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {selectedStudent.recentTopics.map((t) => (
-                <span key={t} className="badge badge-slate">{t}</span>
-              ))}
+              <div className="section-label">Chủ đề gần đây</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {selectedStudent.recentTopics.map((t) => (
+                  <span key={t} className="badge badge-slate">{t}</span>
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Assign Homework Modal */}
-      {showAssignModal && (
-        <div className="modal-backdrop" onClick={() => setShowAssignModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+      {showAssignModal &&
+        createPortal(
+          <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, zIndex: 9999 }} onClick={() => setShowAssignModal(false)}>
+            <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h3 style={{ fontSize: 16, fontWeight: 700 }}>Giao bài tập nói</h3>
               <button className="icon-btn" onClick={() => setShowAssignModal(false)}>
@@ -291,9 +295,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                   value={hwClass}
                   onChange={(e) => setHwClass(e.target.value)}
                 >
-                  <option>11A1 — Chuyên Anh</option>
-                  <option>11A2 — IELTS Intensive</option>
-                  <option>10A3 — Giao tiếp Phản xạ</option>
+                  <option>6A1 — Global Success</option>
+                  <option>7A1 — Global Success</option>
+                  <option>8A2 — Global Success</option>
+                  <option>9A1 — Luyện thi vào 10</option>
                 </select>
                 <select
                   className="composer-input"
@@ -334,7 +339,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

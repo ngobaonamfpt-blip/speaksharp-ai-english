@@ -1,6 +1,7 @@
 import { DebateTopic } from '../types';
+import { GLOBAL_SUCCESS_TOPICS } from './globalSuccessTopics';
 
-export const DEBATE_TOPICS: DebateTopic[] = [
+const CORE_DEBATE_TOPICS: DebateTopic[] = [
   {
     id: 'ai-in-classrooms',
     title: 'Should AI Tutors Replace Traditional Homework?',
@@ -526,4 +527,9 @@ export const DEBATE_TOPICS: DebateTopic[] = [
       'Band 8.0 energy—fantastic job!',
     ],
   },
+];
+
+export const DEBATE_TOPICS: DebateTopic[] = [
+  ...CORE_DEBATE_TOPICS,
+  ...GLOBAL_SUCCESS_TOPICS,
 ];

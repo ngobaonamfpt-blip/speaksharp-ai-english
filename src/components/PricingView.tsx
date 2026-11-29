@@ -160,8 +160,8 @@ export const PricingView: React.FC<PricingViewProps> = ({
           <ul style={{ listStyle: 'none', display: 'grid', gap: 9, fontSize: 13.5 }}>
             {[
               'Không giới hạn thời lượng luyện nói & phản biện 24/7',
+              'Trọn bộ 48 Unit SGK Global Success (Lớp 6–9) + 15 chủ đề IELTS, WSDC & Shark Tank',
               'Mở khóa trọn bộ 4 bản đồ 3D Online (Thị trấn, Hành tinh, Sân bay, Siêu thị)',
-              'Toàn bộ 12+ chủ đề THCS, IELTS, WSDC & Shark Tank',
               'Lưu không giới hạn Sổ tay Better Expressions & chấm phát âm IPA',
             ].map((item) => (
               <li key={item} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -186,7 +186,7 @@ export const PricingView: React.FC<PricingViewProps> = ({
             <div className="section-label">B2B · Nhà trường</div>
             <h2 style={{ fontSize: 19, fontWeight: 700 }}>Trường học & Trung tâm</h2>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 3 }}>
-              Bản quyền theo lớp/trường cho THPT & trung tâm.
+              Bản quyền theo lớp/trường cho THCS (Lớp 6–9), THPT & trung tâm.
             </p>
           </div>
 
