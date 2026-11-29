@@ -25,12 +25,20 @@ type LearningTrack = 'g6' | 'g7' | 'g8' | 'g9' | 'ielts';
 
 const TRACK_STORAGE_KEY = 'speaksharp_learning_track_v1';
 
-const TRACK_TABS: Array<{ id: LearningTrack; label: string; sub: string; accent: string }> = [
-  { id: 'g6', label: '📘 Lớp 6', sub: 'Global Success', accent: '#0284c7' },
-  { id: 'g7', label: '📗 Lớp 7', sub: 'Global Success', accent: '#059669' },
-  { id: 'g8', label: '📙 Lớp 8', sub: 'Global Success', accent: '#d97706' },
-  { id: 'g9', label: '📕 Lớp 9', sub: 'Global Success', accent: '#be123c' },
-  { id: 'ielts', label: '🏆 Hùng biện & IELTS', sub: 'CEFR A2–C1', accent: '#141517' },
+const TRACK_TABS: Array<{ id: LearningTrack; label: string; sub: string }> = [
+  { id: 'g6', label: '📘 Lớp 6', sub: 'Global Success' },
+  { id: 'g7', label: '📗 Lớp 7', sub: 'Global Success' },
+  { id: 'g8', label: '📙 Lớp 8', sub: 'Global Success' },
+  { id: 'g9', label: '📕 Lớp 9', sub: 'Global Success' },
+  { id: 'ielts', label: '🏆 Hùng biện & IELTS', sub: 'CEFR A2–C1' },
+];
+
+// Harmonized SpeakSharp Warm Editorial Banner Palette (Obsidian -> Espresso -> Slate -> Signature Gold)
+const HARMONIZED_BANNER_THEMES = [
+  { bg: '#18181b', text: '#ffffff', accent: '#fde68a', dot: '#18181b' },
+  { bg: '#292524', text: '#ffffff', accent: '#fcd34d', dot: '#57534e' },
+  { bg: '#1e293b', text: '#ffffff', accent: '#fde68a', dot: '#334155' },
+  { bg: '#f5bd33', text: '#141517', accent: '#78350f', dot: '#d97706' },
 ];
 
 interface LearningPathProps {
@@ -309,26 +317,34 @@ export const LearningPath: React.FC<LearningPathProps> = ({
       : null;
 
   const activeUnits: CurriculumUnit[] = useMemo(() => {
-    if (!activeGrade) return CURRICULUM_UNITS;
+    if (!activeGrade) {
+      return CURRICULUM_UNITS.map((u, idx) => {
+        const theme = HARMONIZED_BANNER_THEMES[idx === CURRICULUM_UNITS.length - 1 ? 3 : idx % 3];
+        return { ...u, bg: theme.bg, text: theme.text, accent: theme.accent };
+      });
+    }
     const meta = GLOBAL_SUCCESS_GRADE_META[activeGrade];
-    return meta.sections.map((sec, idx) => ({
-      id: sec.id,
-      partLabel: sec.partLabel,
-      shortLabel: `Unit ${sec.unitNumbers[0]}–${sec.unitNumbers[2]}`,
-      title: sec.title,
-      subtitle: sec.subtitle,
-      cefr: meta.cefr,
-      bg: sec.bannerBg,
-      text: '#ffffff',
-      accent: sec.accentText,
-      topicIds: sec.unitNumbers.map((n) => `gs-g${activeGrade}-u${n}`),
-      chestId: `chest-${sec.id}`,
-      chestLabel: `Rương Phần ${idx + 1} (+${sec.chestXp} XP)`,
-      chestXp: sec.chestXp,
-      chestMinDone: 1,
-      guideTipVi: sec.guideTipVi,
-      guidePhrases: sec.guidePhrases,
-    }));
+    return meta.sections.map((sec, idx) => {
+      const theme = HARMONIZED_BANNER_THEMES[idx % HARMONIZED_BANNER_THEMES.length];
+      return {
+        id: sec.id,
+        partLabel: sec.partLabel,
+        shortLabel: `Unit ${sec.unitNumbers[0]}–${sec.unitNumbers[2]}`,
+        title: sec.title,
+        subtitle: sec.subtitle,
+        cefr: meta.cefr,
+        bg: theme.bg,
+        text: theme.text,
+        accent: theme.accent,
+        topicIds: sec.unitNumbers.map((n) => `gs-g${activeGrade}-u${n}`),
+        chestId: `chest-${sec.id}`,
+        chestLabel: `Rương Phần ${idx + 1} (+${sec.chestXp} XP)`,
+        chestXp: sec.chestXp,
+        chestMinDone: 1,
+        guideTipVi: sec.guideTipVi,
+        guidePhrases: sec.guidePhrases,
+      };
+    });
   }, [activeGrade]);
 
   // Any custom user-created topics (excluding Global Success units) get appended to IELTS Unit 5
@@ -405,10 +421,20 @@ export const LearningPath: React.FC<LearningPathProps> = ({
     }
   };
 
+  // Pick the active "BẮT ĐẦU" node cleanly for the current track (first incomplete unlocked lesson if activeTopicId isn't in this track)
+  const highlightedTopicId = useMemo(() => {
+    if (trackTopicIds.includes(activeTopicId)) return activeTopicId;
+    const firstNext = trackTopicIds.find((id) => {
+      const t = topicMap.get(id);
+      return t && (!t.isPro || isPro) && !completedTopicIds.includes(id);
+    });
+    return firstNext || trackTopicIds[0] || activeTopicId;
+  }, [trackTopicIds, activeTopicId, topicMap, isPro, completedTopicIds]);
+
   const renderTopicNode = (topic: DebateTopic, idx: number, accentHex: string) => {
     const isDone = completedTopicIds.includes(topic.id);
     const locked = topic.isPro && !isPro;
-    const isActive = !locked && topic.id === activeTopicId;
+    const isActive = !locked && topic.id === highlightedTopicId;
     const offset = NODE_OFFSETS[idx % NODE_OFFSETS.length];
 
     return (
@@ -425,7 +451,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
               ? '#16a34a'
               : isActive
               ? '#f5bd33'
-              : '#141517',
+              : '#27272a',
             color: locked ? undefined : isActive ? '#141517' : '#ffffff',
             boxShadow: locked
               ? undefined
@@ -433,7 +459,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
               ? '0 7px 0 #14532d'
               : isActive
               ? '0 7px 0 #b45309'
-              : `0 7px 0 ${accentHex === '#141517' ? '#b45309' : '#2d3748'}`,
+              : `0 7px 0 ${accentHex === '#141517' ? '#b45309' : '#18181b'}`,
           }}
           onClick={() => (locked ? onOpenStore() : onStartTopic(topic))}
           title={locked ? 'Mở khóa Pro để học chủ đề này' : topic.title}
@@ -499,7 +525,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
           gap: 13,
         }}
       >
-        {/* 5-Track Selector: Global Success Lớp 6, 7, 8, 9 + Hùng biện & IELTS */}
+        {/* 5-Track Selector: Harmonized SpeakSharp Obsidian & Amber Gold */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {TRACK_TABS.map((tab) => {
             const active = selectedTrack === tab.id;
@@ -514,14 +540,14 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                   gap: 7,
                   padding: '8px 14px',
                   borderRadius: 12,
-                  border: active ? `2px solid ${tab.accent}` : '1.5px solid #e2e8f0',
-                  background: active ? tab.accent : '#ffffff',
-                  color: active ? '#ffffff' : '#141517',
+                  border: active ? '2px solid #141517' : '1.5px solid #e7e2d6',
+                  background: active ? '#141517' : '#ffffff',
+                  color: active ? '#ffffff' : '#292524',
                   fontSize: 13,
                   fontWeight: 800,
                   cursor: 'pointer',
                   fontFamily: 'inherit',
-                  boxShadow: active ? '0 4px 12px rgba(15,23,42,0.14)' : 'none',
+                  boxShadow: active ? '0 4px 12px rgba(20,21,23,0.18)' : 'none',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -529,11 +555,11 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                 <span
                   style={{
                     fontSize: 10.5,
-                    fontWeight: 700,
+                    fontWeight: 800,
                     padding: '2px 7px',
                     borderRadius: 999,
-                    background: active ? 'rgba(255,255,255,0.2)' : '#f1f5f9',
-                    color: active ? '#ffffff' : '#64748b',
+                    background: active ? '#f5bd33' : '#f5f2ea',
+                    color: active ? '#141517' : '#78716c',
                   }}
                 >
                   {tab.sub}
@@ -841,14 +867,13 @@ export const LearningPath: React.FC<LearningPathProps> = ({
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700, marginBottom: 5 }}>
                   <span>Nhập vai 1 nhiệm vụ Thế giới 3D</span>
-                  <span className="tabular" style={{ color: '#0284c7' }}>{Math.min(1, world3DDone)}/1</span>
+                  <span className="tabular" style={{ color: '#b45309' }}>{Math.min(1, world3DDone)}/1</span>
                 </div>
                 <div className="duo-progress-track" style={{ height: 10 }}>
                   <div
                     className="duo-progress-fill"
                     style={{
                       width: `${Math.min(1, world3DDone) * 100}%`,
-                      background: '#0284c7',
                     }}
                   />
                 </div>
