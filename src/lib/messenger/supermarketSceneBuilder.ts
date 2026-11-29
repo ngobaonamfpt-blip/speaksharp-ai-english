@@ -487,10 +487,10 @@ function addStudioSupermarketUpgrades(
   });
 
   // =========================================================================
-  // 3. BRIGHT, WARM SUPERMARKET CEILING LED LIGHTING SYSTEM
+  // 3. BALANCED, COZY SUPERMARKET CEILING LED LIGHTING (NO OVEREXPOSURE!)
   // =========================================================================
-  // Soft warm-ceiling / cool-floor hemisphere bounce so shadows are clean & vibrant
-  const hemi = new THREE.HemisphereLight(0xfff9ed, 0xdbeafe, 0.72);
+  // Subtle warm-ceiling / cool-floor hemisphere bounce without washing out white tiles
+  const hemi = new THREE.HemisphereLight(0xfff6e5, 0xcbd5e1, 0.18);
   hemi.position.set(centerX, ceilingY + 1, centerZ);
   g.add(hemi);
 
@@ -506,7 +506,7 @@ function addStudioSupermarketUpgrades(
   const glowConeMat = new THREE.MeshBasicMaterial({
     color: 0xfff8dc,
     transparent: true,
-    opacity: 0.045,
+    opacity: 0.022,
     side: THREE.DoubleSide,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -522,8 +522,8 @@ function addStudioSupermarketUpgrades(
       diffuser.position.y = ceilingY - 0.006;
 
       // Subtle warm volumetric glow skirt under each LED panel
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.45, 1.35, 10, 1, true), glowConeMat);
-      cone.position.y = ceilingY - 0.68;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.2, 10, 1, true), glowConeMat);
+      cone.position.y = ceilingY - 0.62;
 
       ([-0.85, 0.85] as const).forEach((rz) => {
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 6), brushedSteelMat);
@@ -536,7 +536,7 @@ function addStudioSupermarketUpgrades(
     });
   });
 
-  // 6 warm-white PointLights with physically tuned intensity & gentle decay for lush supermarket lighting!
+  // 6 gentle warm-white PointLights casting soft pools without blowing out floor/walls
   const lampLightCoords: Array<[number, number]> = [
     [normBox.min.x + storeW * 0.22, normBox.min.z + storeD * 0.28],
     [normBox.min.x + storeW * 0.52, normBox.min.z + storeD * 0.28],
@@ -546,7 +546,7 @@ function addStudioSupermarketUpgrades(
     [normBox.min.x + storeW * 0.82, normBox.min.z + storeD * 0.72],
   ];
   lampLightCoords.forEach(([lx, lz]) => {
-    const pt = new THREE.PointLight(0xfff4df, 5.2, 16, 1.0);
+    const pt = new THREE.PointLight(0xfff1d6, 1.45, 11, 1.5);
     pt.position.set(lx, ceilingY - 0.28, lz);
     g.add(pt);
   });
@@ -560,6 +560,278 @@ function addStudioSupermarketUpgrades(
   });
 
   root.add(g);
+}
+
+/**
+ * Adds a vibrant Studio-Ghibli outdoor neighborhood surrounding the supermarket:
+ * lush meadow grass, paved sidewalk, asphalt parking lot & street with lane markings,
+ * parked stylized 3D cars + a gently cruising road car, layered green trees, flower beds,
+ * street lamps, outdoor Fresh Mart totem sign, and drifting fluffy clouds!
+ */
+function addOutdoorEnvironment(
+  root: THREE.Group,
+  normBox: THREE.Box3,
+  toonGradient: THREE.DataTexture
+): { movingCar: THREE.Group; clouds: THREE.Group; roadMinX: number; roadMaxX: number } {
+  const out = new THREE.Group();
+  out.name = 'SupermarketOutdoorEnv';
+  const toon = createToonMaterialCache(toonGradient);
+
+  const grassMat = toon(0x65a35a);
+  const sidewalkMat = toon(0xd6d3c9);
+  const asphaltMat = toon(0x475569);
+  const lineWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  const trunkMat = toon(0x7c5338);
+  const leafDarkMat = toon(0x2f7d47);
+  const leafMidMat = toon(0x49a05c);
+  const leafLightMat = toon(0x7bc96f);
+  const darkMetalMat = toon(0x334155);
+  const glassMat = toon(0x1e293b);
+  const wheelMat = toon(0x1e293b);
+  const hubMat = toon(0xe2e8f0);
+  const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const taillightMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+
+  const cx = (normBox.min.x + normBox.max.x) / 2;
+  const cz = (normBox.min.z + normBox.max.z) / 2;
+  const w = normBox.max.x - normBox.min.x;
+  const d = normBox.max.z - normBox.min.z;
+
+  // 1. Expansive green grass ground plane surrounding the whole supermarket
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), grassMat);
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.set(cx, -0.06, cz);
+  grass.receiveShadow = true;
+  out.add(grass);
+
+  // 2. Warm paved concrete sidewalk apron wrapping around the store exterior
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(w + 5.0, 0.08, d + 5.0), sidewalkMat);
+  apron.position.set(cx, -0.03, cz);
+  apron.receiveShadow = true;
+  out.add(apron);
+
+  // 3. Asphalt parking lot + neighborhood street along the front (+Z) & side (+X)
+  const frontRoadZ = normBox.max.z + 9.2;
+  const frontLot = new THREE.Mesh(new THREE.PlaneGeometry(w + 34, 13.5), asphaltMat);
+  frontLot.rotation.x = -Math.PI / 2;
+  frontLot.position.set(cx, -0.015, normBox.max.z + 9.0);
+  out.add(frontLot);
+
+  const sideLot = new THREE.Mesh(new THREE.PlaneGeometry(11.5, d + 18), asphaltMat);
+  sideLot.rotation.x = -Math.PI / 2;
+  sideLot.position.set(normBox.max.x + 8.0, -0.015, cz + 2.5);
+  out.add(sideLot);
+
+  // Crisp white parking bay stripes in front of the store
+  for (let i = -3; i <= 3; i++) {
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 3.6), lineWhiteMat);
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.position.set(cx + i * 3.1, -0.005, normBox.max.z + 4.4);
+    out.add(stripe);
+  }
+  // Dashed road centerline along outer street
+  for (let x = cx - 22; x <= cx + 22; x += 3.6) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.16), lineWhiteMat);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(x, -0.005, frontRoadZ + 2.6);
+    out.add(dash);
+  }
+
+  // 4. Stylized 3D Anime Car builder
+  const buildCar = (bodyHex: number): THREE.Group => {
+    const car = new THREE.Group();
+    const bodyMat = toon(bodyHex);
+    const chassis = new THREE.Mesh(smoothBox(1.82, 0.62, 3.65, 0.16), bodyMat);
+    chassis.position.y = 0.28;
+    const cabin = new THREE.Mesh(smoothBox(1.56, 0.58, 1.95, 0.18), bodyMat);
+    cabin.position.set(0, 0.82, -0.15);
+    const windshield = new THREE.Mesh(smoothBox(1.48, 0.42, 2.02, 0.08), glassMat);
+    windshield.position.set(0, 0.88, -0.15);
+    const sideGlass = new THREE.Mesh(smoothBox(1.60, 0.38, 1.55, 0.06), glassMat);
+    sideGlass.position.set(0, 0.88, -0.15);
+    car.add(chassis, cabin, windshield, sideGlass);
+
+    // 4 wheels with silver hubcaps
+    const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const hubGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.26, 10);
+    hubGeo.rotateZ(Math.PI / 2);
+    ([
+      [-0.86, 1.1],
+      [0.86, 1.1],
+      [-0.86, -1.1],
+      [0.86, -1.1],
+    ] as const).forEach(([wx, wz]) => {
+      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+      wheel.position.set(wx, 0.32, wz);
+      const hub = new THREE.Mesh(hubGeo, hubMat);
+      hub.position.set(wx, 0.32, wz);
+      car.add(wheel, hub);
+    });
+
+    // Headlights & taillights
+    ([-0.58, 0.58] as const).forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.06), headlightMat);
+      hl.position.set(lx, 0.58, 1.83);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.06), taillightMat);
+      tl.position.set(lx, 0.60, -1.83);
+      car.add(hl, tl);
+    });
+    return car;
+  };
+
+  // Parked cars in front & side parking lots
+  const parkedCars: Array<{ x: number; z: number; rotY: number; color: number }> = [
+    { x: cx - 7.75, z: normBox.max.z + 4.6, rotY: Math.PI, color: 0x38bdf8 }, // Sky blue hatchback
+    { x: cx - 1.55, z: normBox.max.z + 4.6, rotY: Math.PI + 0.04, color: 0xfb7185 }, // Coral compact
+    { x: cx + 4.65, z: normBox.max.z + 4.6, rotY: Math.PI - 0.03, color: 0xfacc15 }, // Sunny yellow kei-car
+    { x: cx + 7.75, z: normBox.max.z + 4.6, rotY: 0, color: 0x34d399 }, // Mint sedan
+    { x: normBox.max.x + 6.4, z: cz - 3.6, rotY: -Math.PI / 2, color: 0xf8fafc }, // Pearl white SUV
+    { x: normBox.max.x + 6.4, z: cz + 1.8, rotY: -Math.PI / 2 + 0.05, color: 0xa78bfa }, // Lavender mini
+  ];
+  parkedCars.forEach((c) => {
+    const car = buildCar(c.color);
+    car.position.set(c.x, 0, c.z);
+    car.rotation.y = c.rotY;
+    out.add(car);
+  });
+
+  // Gently cruising neighborhood car along the outer street!
+  const movingCar = buildCar(0xf97316);
+  movingCar.position.set(cx - 18, 0, frontRoadZ + 1.0);
+  movingCar.rotation.y = Math.PI / 2;
+  out.add(movingCar);
+
+  // 5. Lush Stylized Anime/Ghibli Trees surrounding all 4 sides of the supermarket
+  const buildTree = (scale: number, seed: number): THREE.Group => {
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.2, 7), trunkMat);
+    trunk.position.y = 1.1;
+    tree.add(trunk);
+
+    const puffGeo = new THREE.IcosahedronGeometry(1.0, 1);
+    const puffs: Array<[number, number, number, number, THREE.Material]> = [
+      [0, 2.75, 0, 1.35, leafMidMat],
+      [-0.75, 2.35, 0.45, 0.95, leafDarkMat],
+      [0.75, 2.40, -0.35, 0.98, leafLightMat],
+      [0.15, 3.55, 0.15, 0.90, leafLightMat],
+      [-0.35, 2.45, -0.65, 0.85, leafDarkMat],
+    ];
+    puffs.forEach(([px, py, pz, ps, mat]) => {
+      const m = new THREE.Mesh(puffGeo, mat);
+      m.position.set(px, py, pz);
+      m.scale.setScalar(ps);
+      tree.add(m);
+    });
+    tree.scale.setScalar(scale);
+    tree.rotation.y = seed * 1.7;
+    return tree;
+  };
+
+  const treePositions: Array<[number, number, number]> = [
+    // Left side lawn (-X)
+    [normBox.min.x - 4.2, normBox.min.z - 2.0, 1.15],
+    [normBox.min.x - 5.0, cz - 3.5, 1.3],
+    [normBox.min.x - 4.4, cz + 2.2, 1.05],
+    [normBox.min.x - 4.8, normBox.max.z + 2.2, 1.2],
+    // Back side lawn (-Z)
+    [normBox.min.x + 1.5, normBox.min.z - 4.5, 1.25],
+    [cx - 3.5, normBox.min.z - 5.2, 1.35],
+    [cx + 3.2, normBox.min.z - 4.6, 1.15],
+    [normBox.max.x - 1.2, normBox.min.z - 4.8, 1.25],
+    // Right outer boulevard (+X)
+    [normBox.max.x + 15.2, normBox.min.z - 1.0, 1.2],
+    [normBox.max.x + 15.6, cz - 1.5, 1.35],
+    [normBox.max.x + 15.2, cz + 5.2, 1.15],
+    // Across the front street (+Z)
+    [cx - 12.5, frontRoadZ + 8.0, 1.25],
+    [cx - 5.5, frontRoadZ + 8.4, 1.1],
+    [cx + 1.5, frontRoadZ + 8.2, 1.3],
+    [cx + 8.5, frontRoadZ + 8.5, 1.2],
+    [cx + 15.0, frontRoadZ + 7.8, 1.15],
+  ];
+  treePositions.forEach(([tx, tz, ts], i) => {
+    const t = buildTree(ts, i + 1);
+    t.position.set(tx, 0, tz);
+    out.add(t);
+  });
+
+  // 6. Outdoor Street Lamps along the front sidewalk
+  const lampXs = [normBox.min.x - 1.8, cx - 5.5, cx + 5.5, normBox.max.x + 2.0];
+  lampXs.forEach((lx) => {
+    const pole = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.4, 8), darkMetalMat);
+    post.position.y = 2.2;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.85), darkMetalMat);
+    arm.position.set(0, 4.35, 0.36);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), lampGlowMat);
+    globe.position.set(0, 4.22, 0.72);
+    pole.add(post, arm, globe);
+    pole.position.set(lx, 0, normBox.max.z + 2.1);
+    out.add(pole);
+  });
+
+  // 7. Roadside Fresh Mart Pylon Sign
+  const pylon = new THREE.Group();
+  const pylonPost = new THREE.Mesh(smoothBox(0.32, 4.6, 0.32, 0.05), darkMetalMat);
+  const pylonTex = makeCabinetHeaderTex('FRESH MART', 'OPEN 24/7 · PARKING', '#065f46', '#fbbf24');
+  const pylonBox = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 1.15, 0.28),
+    [
+      darkMetalMat,
+      darkMetalMat,
+      darkMetalMat,
+      darkMetalMat,
+      new THREE.MeshBasicMaterial({ map: pylonTex }),
+      new THREE.MeshBasicMaterial({ map: pylonTex }),
+    ]
+  );
+  pylonBox.position.y = 4.25;
+  pylon.add(pylonPost, pylonBox);
+  pylon.position.set(normBox.min.x - 2.6, 0, normBox.max.z + 6.5);
+  out.add(pylon);
+
+  // 8. Soft fluffy clouds drifting in the sky
+  const clouds = new THREE.Group();
+  const cloudGeo = new THREE.IcosahedronGeometry(1.0, 1);
+  const cloudCoords: Array<[number, number, number, number]> = [
+    [-26, 22, -28, 3.2],
+    [18, 25, -32, 3.8],
+    [32, 20, 18, 3.0],
+    [-28, 24, 24, 3.5],
+    [4, 27, 30, 3.2],
+  ];
+  cloudCoords.forEach(([clx, cly, clz, cls]) => {
+    const cGrp = new THREE.Group();
+    [
+      [0, 0, 0, 1.0],
+      [1.1, -0.2, 0.2, 0.78],
+      [-1.05, -0.15, -0.15, 0.82],
+      [0.35, 0.45, -0.1, 0.72],
+    ].forEach(([px, py, pz, ps]) => {
+      const puff = new THREE.Mesh(cloudGeo, cloudMat);
+      puff.position.set(px, py, pz);
+      puff.scale.set(ps * 1.2, ps * 0.75, ps);
+      cGrp.add(puff);
+    });
+    cGrp.position.set(clx, cly, clz);
+    cGrp.scale.setScalar(cls);
+    clouds.add(cGrp);
+  });
+  out.add(clouds);
+
+  // Patch materials for AnimeInkPass parity
+  out.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    if (!m) return;
+    if (Array.isArray(m)) m.forEach(patchMaterialForInk);
+    else patchMaterialForInk(m);
+  });
+
+  root.add(out);
+  return { movingCar, clouds, roadMinX: cx - 24, roadMaxX: cx + 24 };
 }
 
 /**
@@ -629,6 +901,7 @@ export function buildStudioSupermarketScene(
   loader.setDRACOLoader(draco);
 
   let disposed = false;
+  let outdoorAnim: { movingCar: THREE.Group; clouds: THREE.Group; roadMinX: number; roadMaxX: number } | null = null;
   loader.load(
     '/models/supermarket.glb',
     (gltf) => {
@@ -655,7 +928,7 @@ export function buildStudioSupermarketScene(
       );
       model.updateMatrixWorld(true);
 
-      // Patch all materials for sRGB parity inside AnimeInkPass & lift PBR vibrancy
+      // Patch all materials for sRGB parity inside AnimeInkPass & keep natural matte finish (no glare!)
       const solidMeshes: THREE.Mesh[] = [];
       const tmpBox = new THREE.Box3();
       model.traverse((obj) => {
@@ -668,9 +941,9 @@ export function buildStudioSupermarketScene(
           const list = Array.isArray(mat) ? mat : [mat];
           for (const m of list) {
             if (m instanceof THREE.MeshStandardMaterial) {
-              // Keep surfaces bright & crisp under supermarket LED lights (never muddy gray!)
-              m.roughness = Math.min(m.roughness, 0.72);
-              m.metalness = Math.min(m.metalness, 0.25);
+              // Prevent floor tiles & white walls from blowing out under overhead lights
+              m.roughness = Math.max(m.roughness, 0.68);
+              m.metalness = Math.min(m.metalness, 0.18);
             }
             patchMaterialForInk(m);
           }
@@ -695,8 +968,10 @@ export function buildStudioSupermarketScene(
       const normBox = new THREE.Box3().setFromObject(model);
       const normSize = normBox.getSize(new THREE.Vector3());
 
-      // Add real 3D wall cabinets, architectural frieze, hanging aisle signs & warm LED lighting!
+      // Add real 3D wall cabinets, architectural frieze, hanging aisle signs & balanced warm LED lighting!
       addStudioSupermarketUpgrades(root, normBox, toonGradient, solidMeshes);
+      // Add lush outdoor neighborhood (parked cars, cruising street car, green trees, street lamps & clouds!)
+      outdoorAnim = addOutdoorEnvironment(root, normBox, toonGradient);
 
       // Auto-fit walkable interior bounds right up to the real 3D walls (0.65m wall thickness margin)
       const wallMargin = 0.65;
@@ -720,7 +995,15 @@ export function buildStudioSupermarketScene(
 
   scene.add(root);
 
-  return (_elapsed: number) => {
-    if (!root.parent) disposed = true;
+  return (elapsed: number) => {
+    if (!root.parent) {
+      disposed = true;
+      return;
+    }
+    if (outdoorAnim) {
+      const span = outdoorAnim.roadMaxX - outdoorAnim.roadMinX;
+      outdoorAnim.movingCar.position.x = outdoorAnim.roadMinX + ((elapsed * 4.2) % span);
+      outdoorAnim.clouds.rotation.y = elapsed * 0.008;
+    }
   };
 }
