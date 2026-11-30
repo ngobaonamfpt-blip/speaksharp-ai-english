@@ -409,18 +409,32 @@ export const HistoryTempSite: React.FC = () => {
               </div>
             </div>
 
-            <MessengerProWorld
-              userName="Sử gia trẻ"
-              customQuests={HISTORY_NPC_QUESTS}
-              questStorageKey="suviet_3d_history_quests_v1"
-              speechLang="vi-VN"
-              onEarnXp={(xp, reason) => {
-                setWorldXp((prev) => prev + xp);
-                setWorldNotice(`+${xp} XP · ${reason}`);
-                window.setTimeout(() => setWorldNotice(''), 3500);
+            <div
+              style={{
+                width: '100%',
+                height: 'calc(100vh - 210px)',
+                minHeight: 560,
+                borderRadius: 20,
+                overflow: 'hidden',
+                position: 'relative',
+                border: '2px solid #d6cdc0',
+                boxShadow: '0 14px 36px rgba(28, 25, 23, 0.14)',
+                background: '#cfe8f3',
               }}
-              onEnterDebateArena={() => setActiveTab('quiz')}
-            />
+            >
+              <MessengerProWorld
+                userName="Sử gia trẻ"
+                customQuests={HISTORY_NPC_QUESTS}
+                questStorageKey="suviet_3d_history_quests_v1"
+                speechLang="vi-VN"
+                onEarnXp={(xp, reason) => {
+                  setWorldXp((prev) => prev + xp);
+                  setWorldNotice(`+${xp} XP · ${reason}`);
+                  window.setTimeout(() => setWorldNotice(''), 3500);
+                }}
+                onEnterDebateArena={() => setActiveTab('quiz')}
+              />
+            </div>
           </div>
         )}
 
