@@ -25,6 +25,10 @@ import { PricingView } from './components/PricingView';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { OnboardingSurveyModal, SurveyResult } from './components/OnboardingSurveyModal';
 import { SessionHistoryItem, StudentProfile } from './components/StudentProfile';
+import { HistoryTempSite } from './components/HistoryTempSite';
+
+// Chế độ tạm thời cho bài kiểm tra làm web Lịch sử (đặt false để khôi phục ngay SpeakSharp Tiếng Anh!)
+const TEMP_HISTORY_MODE = true;
 
 interface DemoUser {
   name: string;
@@ -33,6 +37,10 @@ interface DemoUser {
 }
 
 export default function App() {
+  if (TEMP_HISTORY_MODE) {
+    return <HistoryTempSite />;
+  }
+
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [topics, setTopics] = useState<DebateTopic[]>(DEBATE_TOPICS);
   const [activeTopic, setActiveTopic] = useState<DebateTopic>(DEBATE_TOPICS[0]);
