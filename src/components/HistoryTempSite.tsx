@@ -9,6 +9,7 @@ import {
   Clock,
   Compass,
   Crown,
+  Globe,
   GraduationCap,
   Landmark,
   MapPin,
@@ -24,13 +25,15 @@ import {
   GRADE_HISTORY_LESSONS,
   HISTORICAL_FIGURES,
   HISTORY_ERAS,
+  HISTORY_NPC_QUESTS,
   HISTORY_QUIZ_QUESTIONS,
   HistoryEraId,
   TIMELINE_EVENTS,
   TimelineEvent,
 } from '../data/historyCurriculum';
+import { MessengerProWorld } from './MessengerProWorld';
 
-type HistoryTab = 'home' | 'timeline' | 'figures' | 'grades' | 'quiz';
+type HistoryTab = 'home' | 'world3d' | 'timeline' | 'figures' | 'grades' | 'quiz';
 
 export const HistoryTempSite: React.FC = () => {
   const [activeTab, setActiveTab] = useState<HistoryTab>('home');
@@ -44,6 +47,8 @@ export const HistoryTempSite: React.FC = () => {
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
+  const [worldXp, setWorldXp] = useState(0);
+  const [worldNotice, setWorldNotice] = useState('');
 
   const filteredEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -93,6 +98,7 @@ export const HistoryTempSite: React.FC = () => {
 
   const navItems: Array<{ id: HistoryTab; label: string; icon: React.ReactNode }> = [
     { id: 'home', label: 'Trang chủ', icon: <Landmark size={16} /> },
+    { id: 'world3d', label: 'Thế giới 3D', icon: <Globe size={16} /> },
     { id: 'timeline', label: 'Dòng thời gian', icon: <Clock size={16} /> },
     { id: 'figures', label: 'Nhân vật Lịch sử', icon: <Crown size={16} /> },
     { id: 'grades', label: 'Bài học Lớp 6–9', icon: <GraduationCap size={16} /> },
@@ -233,7 +239,7 @@ export const HistoryTempSite: React.FC = () => {
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('timeline')}
+                  onClick={() => setActiveTab('world3d')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -250,7 +256,27 @@ export const HistoryTempSite: React.FC = () => {
                     boxShadow: '0 5px 0 #b45309',
                   }}
                 >
-                  <Compass size={17} /> Xem Dòng thời gian Lịch sử
+                  <Globe size={17} /> Vào Thế giới 3D Lịch sử (Anime)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('timeline')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '12px 22px',
+                    borderRadius: 12,
+                    border: '1.5px solid rgba(255,255,255,0.35)',
+                    background: 'rgba(255,255,255,0.1)',
+                    color: '#ffffff',
+                    fontSize: 14.5,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  <Compass size={17} /> Xem Dòng thời gian
                 </button>
                 <button
                   type="button"
@@ -270,7 +296,7 @@ export const HistoryTempSite: React.FC = () => {
                     fontFamily: 'inherit',
                   }}
                 >
-                  <Award size={17} /> Làm Trắc nghiệm Ôn tập (10 câu)
+                  <Award size={17} /> Trắc nghiệm (10 câu)
                 </button>
               </div>
             </section>
@@ -359,7 +385,46 @@ export const HistoryTempSite: React.FC = () => {
           </div>
         )}
 
-        {/* ================= TAB 2: TIMELINE ================= */}
+        {/* ================= TAB 2: 3D ANIME HISTORY WORLD ================= */}
+        {activeTab === 'world3d' && (
+          <div style={{ display: 'grid', gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div>
+                <h1 style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>
+                  🌍 Thế giới 3D Anime — Hành trình Lịch sử Việt Nam
+                </h1>
+                <p style={{ fontSize: 13.5, color: '#57534e', margin: '4px 0 0' }}>
+                  Di chuyển bằng phím <strong>WASD / Mũi tên</strong> và bấm <strong>E</strong> khi gặp 5 NPC dấu chấm than (!) để trả lời câu hỏi Lịch sử!
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {worldNotice && (
+                  <span style={{ padding: '6px 12px', borderRadius: 999, background: '#dcfce7', color: '#166534', fontSize: 12.5, fontWeight: 800 }}>
+                    {worldNotice}
+                  </span>
+                )}
+                <span style={{ padding: '6px 14px', borderRadius: 999, background: '#1c1917', color: '#f5bd33', fontSize: 13, fontWeight: 800 }}>
+                  ⚡ +{worldXp} XP Sử học
+                </span>
+              </div>
+            </div>
+
+            <MessengerProWorld
+              userName="Sử gia trẻ"
+              customQuests={HISTORY_NPC_QUESTS}
+              questStorageKey="suviet_3d_history_quests_v1"
+              speechLang="vi-VN"
+              onEarnXp={(xp, reason) => {
+                setWorldXp((prev) => prev + xp);
+                setWorldNotice(`+${xp} XP · ${reason}`);
+                window.setTimeout(() => setWorldNotice(''), 3500);
+              }}
+              onEnterDebateArena={() => setActiveTab('quiz')}
+            />
+          </div>
+        )}
+
+        {/* ================= TAB 3: TIMELINE ================= */}
         {activeTab === 'timeline' && (
           <div style={{ display: 'grid', gap: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>

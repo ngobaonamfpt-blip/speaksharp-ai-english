@@ -1,3 +1,5 @@
+import type { EnglishNpcQuest } from '../lib/messenger/englishQuests';
+
 export type HistoryEraId = 'all' | 'ancient' | 'feudal' | 'hue-nguyen' | 'modern';
 
 export interface TimelineEvent {
@@ -532,3 +534,170 @@ export const HISTORY_QUIZ_QUESTIONS: HistoryQuizQuestion[] = [
     era: 'Dựng nước & Giữ nước',
   },
 ];
+
+/**
+ * 5 Nhiệm vụ Lịch sử Việt Nam cho 5 NPC trong bản đồ Thế giới 3D Anime
+ * (Tạm thay thế câu hỏi Tiếng Anh cho bài kiểm tra làm web Lịch sử)
+ */
+export const HISTORY_NPC_QUESTS: Record<string, EnglishNpcQuest> = {
+  'town-post': {
+    stopId: 'town-post',
+    npcModel: 'office-worker',
+    checklistTitle: '1. Trận Bạch Đằng (Năm 938)',
+    npcRole: 'Sử gia Minh · Trạm Khởi Hành',
+    promptEn: 'Chào Sử gia trẻ! Năm 938, ai đã dùng trận địa cọc ngầm trên sông Bạch Đằng đánh tan quân Nam Hán, chấm dứt hơn 1.000 năm Bắc thuộc?',
+    promptVi: 'Gợi ý: Vị Tổ Trung Hưng mở ra kỷ nguyên độc lập lâu dài cho dân tộc Việt Nam.',
+    keyPhrase: 'Mốc son: Năm 938 · Kỷ nguyên Độc lập',
+    choices: [
+      {
+        text: 'Ngô Quyền — Người bày trận cọc gỗ bịt sắt lợi dụng thủy triều sông Bạch Đằng!',
+        viHint: 'Đáp án chuẩn xác nhất kèm chiến thuật lịch sử.',
+        quality: 'best',
+        npcFeedback: 'Xuất sắc! Ngô Quyền đã mở ra kỷ nguyên độc lập tự chủ lâu dài cho dân tộc ta!',
+        xp: 35,
+      },
+      {
+        text: 'Đó là anh hùng Ngô Quyền năm 938.',
+        viHint: 'Đáp án chính xác.',
+        quality: 'good',
+        npcFeedback: 'Chính xác! Hãy tiếp tục đi theo mũi tên vàng để gặp các NPC lịch sử tiếp theo nhé!',
+        xp: 25,
+      },
+      {
+        text: 'Đó là trận đánh diễn ra vào thế kỷ XX.',
+        viHint: '(Chưa đúng) Hãy nhớ lại mốc năm 938 cuối thời Bắc thuộc.',
+        quality: 'retry',
+        npcFeedback: 'Chưa đúng rồi! Trận Bạch Đằng năm 938 gắn liền với danh tướng Ngô Quyền, thử chọn lại nhé!',
+        xp: 0,
+      },
+    ],
+  },
+  'cliff-lookout': {
+    stopId: 'cliff-lookout',
+    npcModel: 'scout',
+    checklistTitle: '2. Chiếu dời đô Thăng Long (1010)',
+    npcRole: 'Hướng dẫn viên Hà · Đồi Vọng Cảnh',
+    promptEn: 'Chào bạn đã leo lên tận đỉnh đồi! Năm 1010, vị vua nào đã ban Chiếu dời đô từ Hoa Lư ra thành Đại La và đổi tên thành Thăng Long?',
+    promptVi: 'Gợi ý: Vị vua sáng lập triều Lý kéo dài hơn 200 năm hưng thịnh.',
+    keyPhrase: 'Mốc son: Năm 1010 · Khai mở Thăng Long',
+    choices: [
+      {
+        text: 'Vua Lý Công Uẩn (Lý Thái Tổ) với tầm nhìn “nơi trung tâm trời đất”.',
+        viHint: 'Đáp án đầy đủ tên vua và tầm nhìn lịch sử.',
+        quality: 'best',
+        npcFeedback: 'Tuyệt vời! Chiếu dời đô năm 1010 đã đặt nền móng cho Thủ đô Hà Nội ngàn năm văn hiến!',
+        xp: 35,
+      },
+      {
+        text: 'Vua Lý Công Uẩn (Lý Thái Tổ).',
+        viHint: 'Đáp án chính xác.',
+        quality: 'good',
+        npcFeedback: 'Rất giỏi! Bạn nắm chắc kiến thức lịch sử thời Lý rồi đó!',
+        xp: 25,
+      },
+      {
+        text: 'Vua An Dương Vương thời Âu Lạc.',
+        viHint: '(Chưa đúng) An Dương Vương xây thành Cổ Loa từ thế kỷ III TCN.',
+        quality: 'retry',
+        npcFeedback: 'Nhầm thời kỳ rồi bạn ơi! Hãy nhớ vị vua khai sáng triều Lý năm 1010 nhé!',
+        xp: 0,
+      },
+    ],
+  },
+  'waterfall-cove': {
+    stopId: 'waterfall-cove',
+    npcModel: 'musician',
+    checklistTitle: '3. Hào khí Đông A — Nhà Trần (1288)',
+    npcRole: 'Nghệ nhân Sơ-ra · Thác Nước Lịch Sử',
+    promptEn: 'Nghe tiếng thác đổ hào hùng quá! Dưới thời nhà Trần thế kỷ XIII, quân dân Đại Việt đã 3 lần đánh bại đế quốc xâm lược hùng mạnh nào?',
+    promptVi: 'Gợi ý: Gắn liền với Hội nghị Diên Hồng, Hịch tướng sĩ và Hưng Đạo Đại Vương Trần Quốc Tuấn.',
+    keyPhrase: 'Mốc son: 1258–1288 · Hào khí Đông A',
+    choices: [
+      {
+        text: 'Đế quốc Mông – Nguyên, dưới sự chỉ huy kiệt xuất của Trần Hưng Đạo!',
+        viHint: 'Đáp án chuẩn xác nhất.',
+        quality: 'best',
+        npcFeedback: 'Quá đỉnh! Tinh thần “Sát Thát” thời Trần mãi là niềm tự hào của dân tộc Việt Nam!',
+        xp: 35,
+      },
+      {
+        text: 'Quân xâm lược Mông – Nguyên.',
+        viHint: 'Đáp án chính xác.',
+        quality: 'good',
+        npcFeedback: 'Chính xác 100%! Tiếp tục hành trình khám phá lịch sử nào!',
+        xp: 25,
+      },
+      {
+        text: 'Quân xâm lược La Mã cổ đại.',
+        viHint: '(Chưa đúng) La Mã cổ đại ở châu Âu.',
+        quality: 'retry',
+        npcFeedback: 'Chưa chuẩn rồi! Nhớ lại tên đế quốc phương Bắc từng 3 lần thua trận Bạch Đằng thời Trần nhé!',
+        xp: 0,
+      },
+    ],
+  },
+  'harbor-town': {
+    stopId: 'harbor-town',
+    npcModel: 'chef',
+    checklistTitle: '4. Quang Trung & Cố đô Huế (1789)',
+    npcRole: 'Bếp trưởng Cố Đô · Phố Cảng',
+    promptEn: 'Chào bạn đến Phố Cảng! Tháng 12/1788, Nguyễn Huệ lên ngôi Hoàng đế Quang Trung tại núi Bân (Huế) rồi hành quân thần tốc đánh tan 29 vạn quân nào?',
+    promptVi: 'Gợi ý: Chiến thắng vang dội vào dịp Tết Kỷ Dậu năm 1789 tại Ngọc Hồi – Đống Đa.',
+    keyPhrase: 'Mốc son: Tết Kỷ Dậu 1789 · Ngọc Hồi – Đống Đa',
+    choices: [
+      {
+        text: '29 vạn quân xâm lược nhà Thanh trong trận Ngọc Hồi – Đống Đa Tết Kỷ Dậu 1789!',
+        viHint: 'Đáp án xuất sắc, đầy đủ địa danh & mốc thời gian.',
+        quality: 'best',
+        npcFeedback: 'Chuẩn không cần chỉnh! Chiến công thần tốc từ Phú Xuân (Huế) ra Thăng Long thật phi thường!',
+        xp: 35,
+      },
+      {
+        text: 'Đánh tan 29 vạn quân nhà Thanh.',
+        viHint: 'Đáp án chính xác.',
+        quality: 'good',
+        npcFeedback: 'Chính xác! Tặng bạn một tràng pháo tay cho kiến thức Lịch sử Huế & Tây Sơn!',
+        xp: 25,
+      },
+      {
+        text: 'Đánh tan quân Tây Ban Nha.',
+        viHint: '(Chưa đúng) Hãy nhớ trận Ngọc Hồi – Đống Đa năm 1789.',
+        quality: 'retry',
+        npcFeedback: 'Chưa đúng rồi! Hãy nhớ lại trận Ngọc Hồi – Đống Đa lừng lẫy Tết Kỷ Dậu 1789 nhé!',
+        xp: 0,
+      },
+    ],
+  },
+  'south-observatory': {
+    stopId: 'south-observatory',
+    npcModel: 'diver',
+    checklistTitle: '5. Tuyên ngôn Độc lập (2/9/1945)',
+    npcRole: 'Nhà Thám Hiểm Khải · Bến Biển Nam',
+    promptEn: 'Chặng cuối rồi! Ngày 2/9/1945 tại Quảng trường Ba Đình (Hà Nội), Chủ tịch Hồ Chí Minh đã thực hiện sự kiện lịch sử trọng đại nào?',
+    promptVi: 'Gợi ý: Khai sinh nước Việt Nam Dân chủ Cộng hòa sau thắng lợi của Cách mạng Tháng Tám.',
+    keyPhrase: 'Mốc son: 2/9/1945 · Quốc khánh Việt Nam',
+    choices: [
+      {
+        text: 'Đọc bản Tuyên ngôn Độc lập, khai sinh nước Việt Nam Dân chủ Cộng hòa!',
+        viHint: 'Đáp án chính xác và trọn vẹn nhất.',
+        quality: 'best',
+        npcFeedback: 'Chúc mừng bạn đã hoàn thành trọn vẹn hành trình 3D Lịch sử Việt Nam! Xứng đáng 10 điểm!',
+        xp: 35,
+      },
+      {
+        text: 'Bác Hồ đọc Tuyên ngôn Độc lập ngày 2/9/1945.',
+        viHint: 'Đáp án chính xác.',
+        quality: 'good',
+        npcFeedback: 'Tuyệt vời! Bạn đã chinh phục thành công toàn bộ 5 mốc lịch sử trong Thế giới 3D!',
+        xp: 25,
+      },
+      {
+        text: 'Khánh thành đường sắt cao tốc.',
+        viHint: '(Chưa đúng) Đây là ngày Quốc khánh thiêng liêng của dân tộc.',
+        quality: 'retry',
+        npcFeedback: 'Thử lại nhé! Ngày 2/9/1945 là ngày Quốc khánh khai sinh nước Việt Nam mới đó!',
+        xp: 0,
+      },
+    ],
+  },
+};
