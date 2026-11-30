@@ -122,9 +122,6 @@ interface MessengerProWorldProps {
   userName?: string;
   onEarnXp: (xp: number, reason: string) => void;
   onEnterDebateArena?: () => void;
-  customQuests?: Record<string, EnglishNpcQuest>;
-  questStorageKey?: string;
-  speechLang?: 'en-US' | 'vi-VN';
 }
 
 const SCENE_PRESETS: Record<
@@ -187,9 +184,9 @@ function loadSavedOutfit() {
   return {};
 }
 
-function loadSavedQuests(storageKey = QUEST_STORAGE_KEY): string[] {
+function loadSavedQuests(): string[] {
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = localStorage.getItem(QUEST_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
@@ -218,27 +215,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
   userName,
   onEarnXp,
   onEnterDebateArena,
-  customQuests,
-  questStorageKey = QUEST_STORAGE_KEY,
-  speechLang = 'en-US',
 }) => {
-  const activeQuests = customQuests ?? ENGLISH_NPC_QUESTS;
-  const speakPrompt = (text: string) => {
-    if (speechLang === 'vi-VN') {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'vi-VN';
-        u.rate = 0.98;
-        window.speechSynthesis.speak(u);
-      } catch {
-        // ignore
-      }
-    } else {
-      speakEnglish(text);
-    }
-  };
   const hostRef = useRef<HTMLDivElement>(null);
 
   const [mode, setMode] = useState<SceneMode>('gameplay');
@@ -284,7 +261,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
     delivered: 0,
     fps: 60,
   });
-  const [completedStops, setCompletedStops] = useState<string[]>(() => loadSavedQuests(questStorageKey));
+  const [completedStops, setCompletedStops] = useState<string[]>(() => loadSavedQuests());
   const [nearbyStop, setNearbyStop] = useState<QuestStop | null>(null);
   const [nearbyIsTarget, setNearbyIsTarget] = useState(false);
 
@@ -379,7 +356,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem(questStorageKey, JSON.stringify(completedStops));
+      localStorage.setItem(QUEST_STORAGE_KEY, JSON.stringify(completedStops));
     } catch {
       // ignore
     }
@@ -958,7 +935,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
     triggerInteractRef.current = () => {
       if (!currentNearby) return;
       audio.init();
-      const quest = activeQuests[currentNearby.id] ?? activeQuests['town-post'] ?? Object.values(activeQuests)[0];
+      const quest = ENGLISH_NPC_QUESTS[currentNearby.id] ?? ENGLISH_NPC_QUESTS['town-post'];
       setWardrobeOpen(false);
       setChecklistOpen(false);
       setEmoteDrawerOpen(false);
@@ -969,7 +946,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
         feedback: null,
         completedNow: false,
       });
-      speakPrompt(quest.promptEn);
+      speakEnglish(quest.promptEn);
     };
 
     teleportToStopRef.current = (stopId: string) => {
@@ -2101,7 +2078,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
 
   const handleReplyChoice = (choice: EnglishReplyChoice) => {
     if (!activeDialog) return;
-    speakPrompt(choice.npcFeedback);
+    speakEnglish(choice.npcFeedback);
     if (choice.quality === 'retry') {
       setActiveDialog({ ...activeDialog, feedback: choice.npcFeedback });
       return;
@@ -2566,7 +2543,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
-            {Object.values(activeQuests).map((q) => {
+            {Object.values(ENGLISH_NPC_QUESTS).map((q) => {
               const done = completedStops.includes(q.stopId);
               return (
                 <div
@@ -3078,7 +3055,7 @@ export const MessengerProWorld: React.FC<MessengerProWorldProps> = ({
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 className="abeto-btn"
-                onClick={() => speakPrompt(activeDialog.feedback ?? activeDialog.quest.promptEn)}
+                onClick={() => speakEnglish(activeDialog.feedback ?? activeDialog.quest.promptEn)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
