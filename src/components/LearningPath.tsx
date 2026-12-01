@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { DebateTopic, GlobalSuccessGrade } from '../types';
 import { GLOBAL_SUCCESS_GRADE_META } from '../data/globalSuccessTopics';
-import { Reveal } from './Reveal';
 
 type LearningTrack = 'g6' | 'g7' | 'g8' | 'g9' | 'ielts';
 
@@ -439,57 +438,55 @@ export const LearningPath: React.FC<LearningPathProps> = ({
     const offset = NODE_OFFSETS[idx % NODE_OFFSETS.length];
 
     return (
-      <Reveal key={topic.id} variant="zoom-in">
-        <div className="path-node-wrap" style={{ transform: `translateX(${offset}px)` }}>
-          {isActive && <div className="path-start-bubble">BẮT ĐẦU</div>}
+      <div key={topic.id} className="path-node-wrap" style={{ transform: `translateX(${offset}px)` }}>
+        {isActive && <div className="path-start-bubble">BẮT ĐẦU</div>}
 
-          <button
-            type="button"
-            className={`path-node-btn ${locked ? 'locked' : isDone ? 'done' : isActive ? 'active' : ''}`}
-            style={{
-              background: locked
-                ? undefined
-                : isDone
-                ? '#16a34a'
-                : isActive
-                ? '#f5bd33'
-                : '#27272a',
-              color: locked ? undefined : isActive ? '#141517' : '#ffffff',
-              boxShadow: locked
-                ? undefined
-                : isDone
-                ? '0 7px 0 #14532d'
-                : isActive
-                ? '0 7px 0 #b45309'
-                : `0 7px 0 ${accentHex === '#141517' ? '#b45309' : '#18181b'}`,
-            }}
-            onClick={() => (locked ? onOpenStore() : onStartTopic(topic))}
-            title={locked ? 'Mở khóa Pro để học chủ đề này' : topic.title}
-          >
-            {locked ? (
-              <Lock size={23} />
-            ) : isDone ? (
-              <Check size={28} strokeWidth={3} />
-            ) : isActive ? (
-              <Star size={28} fill="#141517" />
-            ) : (
-              <Mic size={24} />
-            )}
-          </button>
+        <button
+          type="button"
+          className={`path-node-btn ${locked ? 'locked' : isDone ? 'done' : isActive ? 'active' : ''}`}
+          style={{
+            background: locked
+              ? undefined
+              : isDone
+              ? '#16a34a'
+              : isActive
+              ? '#f5bd33'
+              : '#27272a',
+            color: locked ? undefined : isActive ? '#141517' : '#ffffff',
+            boxShadow: locked
+              ? undefined
+              : isDone
+              ? '0 7px 0 #14532d'
+              : isActive
+              ? '0 7px 0 #b45309'
+              : `0 7px 0 ${accentHex === '#141517' ? '#b45309' : '#18181b'}`,
+          }}
+          onClick={() => (locked ? onOpenStore() : onStartTopic(topic))}
+          title={locked ? 'Mở khóa Pro để học chủ đề này' : topic.title}
+        >
+          {locked ? (
+            <Lock size={23} />
+          ) : isDone ? (
+            <Check size={28} strokeWidth={3} />
+          ) : isActive ? (
+            <Star size={28} fill="#141517" />
+          ) : (
+            <Mic size={24} />
+          )}
+        </button>
 
-          <div className="path-node-label">
-            {topic.unitNumber ? `Unit ${topic.unitNumber}: ${topic.title.replace(/^Lớp \d+ · Unit \d+:\s*/, '')}` : topic.titleVi}
-          </div>
-          {topic.unitNumber ? (
-            <div style={{ fontSize: 12, color: '#475569', fontWeight: 600, marginTop: -2, textAlign: 'center' }}>
-              {topic.titleVi.replace(/^Unit \d+:\s*/, '')}
-            </div>
-          ) : null}
-          <span className="badge badge-slate" style={{ fontSize: 10.5 }}>
-            {topic.grade ? `Global Success ${topic.grade}` : topic.category} · {topic.level} · {topic.durationMin}p
-          </span>
+        <div className="path-node-label">
+          {topic.unitNumber ? `Unit ${topic.unitNumber}: ${topic.title.replace(/^Lớp \d+ · Unit \d+:\s*/, '')}` : topic.titleVi}
         </div>
-      </Reveal>
+        {topic.unitNumber ? (
+          <div style={{ fontSize: 12, color: '#475569', fontWeight: 600, marginTop: -2, textAlign: 'center' }}>
+            {topic.titleVi.replace(/^Unit \d+:\s*/, '')}
+          </div>
+        ) : null}
+        <span className="badge badge-slate" style={{ fontSize: 10.5 }}>
+          {topic.grade ? `Global Success ${topic.grade}` : topic.category} · {topic.level} · {topic.durationMin}p
+        </span>
+      </div>
     );
   };
 
@@ -663,7 +660,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
 
       <div className="learn-path-grid">
         {/* CENTER: WINDING DUOLINGO LEARNING PATH */}
-        <div key={selectedTrack} className="track-cascade">
+        <div>
           {activeUnits.map((unit, uIdx) => {
             const unitTopics = [
               ...(unit.topicIds.map((id) => topicMap.get(id)).filter(Boolean) as DebateTopic[]),
@@ -676,108 +673,103 @@ export const LearningPath: React.FC<LearningPathProps> = ({
 
             return (
               <section key={unit.id} id={unit.id} style={{ scrollMarginTop: 20, marginBottom: 18 }}>
-                <Reveal variant="fade-up">
-                  <div
-                    className={`unit-banner ${isGoldUnit ? 'gold' : ''}`}
-                    style={
-                      isGoldUnit
-                        ? undefined
-                        : {
-                            background: unit.bg,
-                            color: unit.text,
-                            border: `1.5px solid ${unit.accent}44`,
-                          }
-                    }
-                  >
-                    <div>
-                      <div
-                        style={{
-                          fontSize: 11.5,
-                          fontWeight: 800,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.06em',
-                          color: unit.accent,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                        }}
-                      >
-                        <span>{unit.partLabel}</span>
-                        <span
-                          style={{
-                            padding: '1px 7px',
-                            borderRadius: 999,
-                            background: isGoldUnit ? 'rgba(20,21,23,0.14)' : 'rgba(255,255,255,0.14)',
-                            fontSize: 10.5,
-                          }}
-                        >
-                          CEFR {unit.cefr} · {unitDoneCount}/{unitTopics.length}
-                        </span>
-                      </div>
-                      <h2 className="display-font" style={{ fontSize: 19.5, fontWeight: 800, marginTop: 3 }}>
-                        {unit.title}
-                      </h2>
-                      <p
-                        style={{
-                          fontSize: 13,
-                          opacity: isGoldUnit ? 0.86 : 0.82,
-                          marginTop: 2,
-                        }}
-                      >
-                        {unit.subtitle}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      className={`duo-btn-3d ${isGoldUnit ? 'dark' : 'gold'}`}
-                      style={{ padding: '8px 13px', fontSize: 12.5, flexShrink: 0 }}
-                      onClick={() => setGuideUnit(unit)}
+                <div
+                  className={`unit-banner ${isGoldUnit ? 'gold' : ''}`}
+                  style={
+                    isGoldUnit
+                      ? undefined
+                      : {
+                          background: unit.bg,
+                          color: unit.text,
+                          border: `1.5px solid ${unit.accent}44`,
+                        }
+                  }
+                >
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.06em',
+                        color: unit.accent,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
                     >
-                      <BookOpen size={14} /> Sổ tay
-                    </button>
+                      <span>{unit.partLabel}</span>
+                      <span
+                        style={{
+                          padding: '1px 7px',
+                          borderRadius: 999,
+                          background: isGoldUnit ? 'rgba(20,21,23,0.14)' : 'rgba(255,255,255,0.14)',
+                          fontSize: 10.5,
+                        }}
+                      >
+                        CEFR {unit.cefr} · {unitDoneCount}/{unitTopics.length}
+                      </span>
+                    </div>
+                    <h2 className="display-font" style={{ fontSize: 19.5, fontWeight: 800, marginTop: 3 }}>
+                      {unit.title}
+                    </h2>
+                    <p
+                      style={{
+                        fontSize: 13,
+                        opacity: isGoldUnit ? 0.86 : 0.82,
+                        marginTop: 2,
+                      }}
+                    >
+                      {unit.subtitle}
+                    </p>
                   </div>
-                </Reveal>
+
+                  <button
+                    type="button"
+                    className={`duo-btn-3d ${isGoldUnit ? 'dark' : 'gold'}`}
+                    style={{ padding: '8px 13px', fontSize: 12.5, flexShrink: 0 }}
+                    onClick={() => setGuideUnit(unit)}
+                  >
+                    <BookOpen size={14} /> Sổ tay
+                  </button>
+                </div>
 
                 <div className="path-nodes-col" style={{ paddingTop: 22, gap: 34 }}>
                   {unitTopics.map((t, idx) => renderTopicNode(t, idx, unit.accent))}
 
                   {/* Special Interactive 3D World Node inside Unit 3 */}
                   {unit.has3DNode && onOpenWorld3D && (
-                    <Reveal variant="zoom-in">
-                      <div className="path-node-wrap" style={{ transform: 'translateX(-46px)' }}>
-                        <div
-                          className="path-start-bubble"
-                          style={{ background: '#0284c7', color: '#ffffff' }}
-                        >
-                          3D ONLINE
-                        </div>
-                        <button
-                          type="button"
-                          className="path-node-btn"
-                          style={{
-                            background: 'linear-gradient(135deg, #0284c7, #2563eb)',
-                            color: '#ffffff',
-                            boxShadow: '0 7px 0 #1e3a8a',
-                          }}
-                          onClick={onOpenWorld3D}
-                          title="Mở 4 Bản đồ Thế giới 3D Online"
-                        >
-                          <Globe size={27} />
-                        </button>
-                        <div className="path-node-label" style={{ color: '#1e3a8a' }}>
-                          Thực hành 4 Bản đồ 3D Online
-                        </div>
-                        <span className="badge badge-indigo" style={{ fontSize: 10.5 }}>
-                          Sân bay · Siêu thị · Thị trấn ({world3DDone}/13)
-                        </span>
+                    <div className="path-node-wrap" style={{ transform: 'translateX(-46px)' }}>
+                      <div
+                        className="path-start-bubble"
+                        style={{ background: '#0284c7', color: '#ffffff' }}
+                      >
+                        3D ONLINE
                       </div>
-                    </Reveal>
+                      <button
+                        type="button"
+                        className="path-node-btn"
+                        style={{
+                          background: 'linear-gradient(135deg, #0284c7, #2563eb)',
+                          color: '#ffffff',
+                          boxShadow: '0 7px 0 #1e3a8a',
+                        }}
+                        onClick={onOpenWorld3D}
+                        title="Mở 4 Bản đồ Thế giới 3D Online"
+                      >
+                        <Globe size={27} />
+                      </button>
+                      <div className="path-node-label" style={{ color: '#1e3a8a' }}>
+                        Thực hành 4 Bản đồ 3D Online
+                      </div>
+                      <span className="badge badge-indigo" style={{ fontSize: 10.5 }}>
+                        Sân bay · Siêu thị · Thị trấn ({world3DDone}/13)
+                      </span>
+                    </div>
                   )}
 
                   {/* Claimable Unit Treasure Chest */}
-                  <Reveal variant="fade-up">
-                    <div className="path-node-wrap" style={{ transform: 'translateX(44px)' }}>
+                  <div className="path-node-wrap" style={{ transform: 'translateX(44px)' }}>
                     <button
                       type="button"
                       className="path-node-btn"
@@ -811,14 +803,13 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                         <Gift size={26} />
                       )}
                     </button>
-                      <div
-                        className="path-node-label"
-                        style={{ color: chestClaimed ? '#15803d' : '#9a6b00' }}
-                      >
-                        {chestClaimed ? `Đã nhận +${unit.chestXp} XP` : unit.chestLabel}
-                      </div>
+                    <div
+                      className="path-node-label"
+                      style={{ color: chestClaimed ? '#15803d' : '#9a6b00' }}
+                    >
+                      {chestClaimed ? `Đã nhận +${unit.chestXp} XP` : unit.chestLabel}
                     </div>
-                  </Reveal>
+                  </div>
                 </div>
               </section>
             );
