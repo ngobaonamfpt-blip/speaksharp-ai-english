@@ -25,6 +25,7 @@ import { PricingView } from './components/PricingView';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { OnboardingSurveyModal, SurveyResult } from './components/OnboardingSurveyModal';
 import { SessionHistoryItem, StudentProfile } from './components/StudentProfile';
+import { ScrollEffects } from './components/ScrollEffects';
 
 interface DemoUser {
   name: string;
@@ -257,6 +258,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <ScrollEffects />
       {isHome ? (
         <>
           {/* Clean Mango Dark Navbar for Landing Page */}
