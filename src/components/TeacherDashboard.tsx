@@ -417,14 +417,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
           }}
         >
           {/* Weekly Progress Bar Chart */}
-          <div className="card" style={{ padding: 18, height: '100%' }}>
+          <div className="card" style={{ padding: 18, height: '100%', display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <div className="section-label" style={{ marginBottom: 0 }}>Tiến bộ điểm nói toàn trường (5 tuần)</div>
                 <span className="badge badge-indigo">
                   <TrendingUp size={12} /> +15 điểm
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, height: 165, paddingTop: 18 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, flex: 1, minHeight: 190, paddingTop: 18 }}>
                 {WEEKLY_CLASS_PROGRESS.map((w, idx) => {
                   const isLatest = idx === WEEKLY_CLASS_PROGRESS.length - 1;
                   return (
@@ -443,22 +443,36 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                       <span className="tabular" style={{ fontSize: 12, fontWeight: 800, color: isLatest ? '#b45309' : 'var(--text)' }}>
                         {w.avgScore}
                       </span>
-                      <div
-                        style={{
-                          width: '100%',
-                          maxWidth: 44,
-                          height: `${(w.avgScore / 100) * 110}px`,
-                          borderRadius: '8px 8px 3px 3px',
-                          background: isLatest ? 'linear-gradient(180deg, #f5bd33, #d97706)' : '#141517',
-                          opacity: isLatest ? 1 : 0.85,
-                        }}
-                      />
+                      <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+                        <div
+                          style={{
+                            width: '100%',
+                            maxWidth: 48,
+                            height: `${Math.max(18, ((w.avgScore - 50) / 50) * 100)}%`,
+                            borderRadius: '8px 8px 3px 3px',
+                            background: isLatest ? 'linear-gradient(180deg, #f5bd33, #d97706)' : '#141517',
+                            opacity: isLatest ? 1 : 0.85,
+                          }}
+                        />
+                      </div>
                       <span style={{ fontSize: 11.5, fontWeight: isLatest ? 700 : 500, color: 'var(--text-muted)' }}>
                         {w.week}
                       </span>
                     </div>
                   );
                 })}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+                {[
+                  ['Điểm tuần đầu', `${WEEKLY_CLASS_PROGRESS[0].avgScore}`],
+                  ['Điểm hiện tại', `${WEEKLY_CLASS_PROGRESS[WEEKLY_CLASS_PROGRESS.length - 1].avgScore}`],
+                  ['Phút luyện tuần này', `${WEEKLY_CLASS_PROGRESS[WEEKLY_CLASS_PROGRESS.length - 1].minutes}`],
+                ].map(([label, value]) => (
+                  <div key={label} style={{ background: '#fcfbf8', border: '1px solid var(--border)', borderRadius: 10, padding: '8px 10px' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{label}</div>
+                    <div className="tabular" style={{ fontSize: 17, fontWeight: 800 }}>{value}</div>
+                  </div>
+                ))}
               </div>
           </div>
 
