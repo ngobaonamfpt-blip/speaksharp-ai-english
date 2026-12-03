@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -20,7 +20,6 @@ import {
   X,
 } from 'lucide-react';
 import { DebateTopic, HomeworkAssignment, Persona, StudentRecord } from '../types';
-import { Reveal } from './Reveal';
 import {
   COMMON_CLASS_INSIGHTS,
   INITIAL_HOMEWORKS,
@@ -78,6 +77,18 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
     setToastMsg(msg);
     window.setTimeout(() => setToastMsg(''), 3200);
   };
+
+  useEffect(() => {
+    if (!selectedStudent && !showAssignModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedStudent(null);
+        setShowAssignModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedStudent, showAssignModal]);
 
   const persistHomeworks = (next: HomeworkAssignment[]) => {
     setHomeworks(next);
@@ -303,11 +314,13 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
           ))}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', position: 'relative', zIndex: 2 }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>Lớp:</span>
           {classes.map((cls) => (
             <button
               key={cls}
+              type="button"
+              aria-pressed={classFilter === cls}
               onClick={() => setClassFilter(cls)}
               style={{
                 padding: '5px 11px',
@@ -392,8 +405,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
           }}
         >
           {/* Weekly Progress Bar Chart */}
-          <Reveal variant="fade-left" delay={40}>
-            <div className="card" style={{ padding: 18, height: '100%' }}>
+          <div className="card" style={{ padding: 18, height: '100%' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <div className="section-label" style={{ marginBottom: 0 }}>Tiến bộ điểm nói toàn trường (5 tuần)</div>
                 <span className="badge badge-indigo">
@@ -436,12 +448,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                   );
                 })}
               </div>
-            </div>
-          </Reveal>
+          </div>
 
           {/* AI Common Error Insights */}
-          <Reveal variant="fade-right" delay={100}>
-            <div className="card" style={{ padding: 18, height: '100%' }}>
+          <div className="card" style={{ padding: 18, height: '100%' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <div className="section-label" style={{ marginBottom: 0 }}>Phân tích lỗi AI hay gặp trong khối</div>
                 <Sparkles size={15} color="#b45309" />
@@ -470,14 +480,12 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                   </div>
                 ))}
               </div>
-            </div>
-          </Reveal>
+          </div>
         </div>
       )}
 
       {/* HOMEWORKS SECTION (Shown in Overview & Homeworks tabs) */}
       {(activeSubTab === 'overview' || activeSubTab === 'homeworks') && (
-        <Reveal variant="fade-up" delay={60}>
           <div className="card" style={{ padding: 18, marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
               <div>
@@ -487,6 +495,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                 </p>
               </div>
               <button
+                type="button"
                 className="btn-secondary"
                 style={{ fontSize: 12 }}
                 onClick={() => showToast(`🔔 Đã gửi thông báo nhắc nộp bài tới tất cả học sinh chưa hoàn thành!`)}
@@ -503,6 +512,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                       <strong style={{ fontSize: 13.5, lineHeight: 1.35 }}>{hw.title}</strong>
                       <button
+                        type="button"
                         className="icon-btn"
                         style={{ height: 26, padding: '0 7px', color: '#dc2626' }}
                         title="Xóa bài tập"
@@ -530,12 +540,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
               })}
             </div>
           </div>
-        </Reveal>
       )}
 
       {/* STUDENT ROSTER (Shown in Overview & Students tabs) */}
       {(activeSubTab === 'overview' || activeSubTab === 'students') && (
-        <Reveal variant="fade-up" delay={100}>
           <div className="card" style={{ overflow: 'hidden' }}>
             <div
               style={{
@@ -696,7 +704,6 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
               </table>
             </div>
           </div>
-        </Reveal>
       )}
 
       {/* Student Detail Modal */}
@@ -728,7 +735,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                     </p>
                   </div>
                 </div>
-                <button className="icon-btn" onClick={() => setSelectedStudent(null)}>
+                <button type="button" aria-label="Đóng" className="icon-btn" onClick={() => setSelectedStudent(null)}>
                   <X size={14} />
                 </button>
               </div>
@@ -788,7 +795,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
             <div className="modal-box" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                 <h3 style={{ fontSize: 17, fontWeight: 800 }}>Giao bài tập luyện nói mới</h3>
-                <button className="icon-btn" onClick={() => setShowAssignModal(false)}>
+                <button type="button" aria-label="Đóng" className="icon-btn" onClick={() => setShowAssignModal(false)}>
                   <X size={14} />
                 </button>
               </div>
