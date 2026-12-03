@@ -146,6 +146,20 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
   const completionPct = Math.round((completedCount / Math.max(1, classStudents.length)) * 100);
   const overdueCount = classStudents.filter((s) => s.homeworkStatus === 'overdue').length;
 
+  const openAssignModalWithClass = (targetClass?: string) => {
+    const cls = targetClass || (classFilter !== 'Tất cả' ? classFilter : '7A1 — Global Success');
+    setHwClass(cls);
+    const gradeMatch = cls.match(/^([6-9])/);
+    if (gradeMatch) {
+      const g = gradeMatch[1] as '6' | '7' | '8' | '9';
+      setHwTopicFilter(g);
+      const firstInGrade = topics.find((t) => t.grade === Number(g));
+      if (firstInGrade) setHwTopicId(firstInGrade.id);
+    }
+    setHwTitle('');
+    setShowAssignModal(true);
+  };
+
   const handleCreateHomework = (e: React.FormEvent) => {
     e.preventDefault();
     const topic = topics.find((t) => t.id === hwTopicId) || modalTopics[0] || topics[0];
@@ -270,11 +284,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
             <Download size={14} /> Xuất báo cáo CSV
           </button>
           <button
+            type="button"
             className="duo-btn-3d gold"
-            onClick={() => {
-              setHwTitle('');
-              setShowAssignModal(true);
-            }}
+            onClick={() => openAssignModalWithClass()}
           >
             <Plus size={15} /> Giao bài tập mới
           </button>
@@ -498,12 +510,25 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                 type="button"
                 className="btn-secondary"
                 style={{ fontSize: 12 }}
-                onClick={() => showToast(`🔔 Đã gửi thông báo nhắc nộp bài tới tất cả học sinh chưa hoàn thành!`)}
+                onClick={() => {
+                  const pending = classStudents.filter((s) => s.homeworkStatus !== 'completed');
+                  if (pending.length === 0) {
+                    showToast('✅ Tất cả học sinh trong lớp đang chọn đều đã hoàn thành bài tập!');
+                    return;
+                  }
+                  setRemindedIds((prev) => Array.from(new Set([...prev, ...pending.map((s) => s.id)])));
+                  showToast(`🔔 Đã gửi nhắc nộp bài tới ${pending.length} học sinh chưa hoàn thành!`);
+                }}
               >
-                <Bell size={13} /> Nhắc toàn khối chưa nộp
+                <Bell size={13} /> Nhắc lớp chưa nộp
               </button>
             </div>
 
+            {visibleHomeworks.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--text-muted)', fontSize: 13 }}>
+                Chưa có bài tập nào được giao cho lớp này. Bấm <strong>+ Giao bài tập mới</strong> để tạo bài tập.
+              </div>
+            ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 12 }}>
               {visibleHomeworks.map((hw) => {
                 const pct = Math.min(100, Math.round((hw.submittedCount / Math.max(1, hw.totalStudents)) * 100));
@@ -539,6 +564,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                 );
               })}
             </div>
+            )}
           </div>
       )}
 
@@ -571,7 +597,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                   />
                   <input
                     className="composer-input"
-                    style={{ paddingLeft: 30, minHeight: 34, height: 34, fontSize: 12.5, width: 195 }}
+                    style={{ padding: '0 12px 0 30px', minHeight: 36, height: 36, fontSize: 12.5, width: 195 }}
                     placeholder="Tìm tên học sinh..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -580,7 +606,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
 
                 <select
                   className="composer-input"
-                  style={{ minHeight: 34, height: 34, fontSize: 12.5, padding: '0 10px' }}
+                  style={{ minHeight: 36, height: 36, fontSize: 12.5, padding: '0 10px', width: 'auto', minWidth: 155, flex: 'none' }}
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
                 >
@@ -592,7 +618,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
 
                 <select
                   className="composer-input"
-                  style={{ minHeight: 34, height: 34, fontSize: 12.5, padding: '0 10px' }}
+                  style={{ minHeight: 36, height: 36, fontSize: 12.5, padding: '0 10px', width: 'auto', minWidth: 175, flex: 'none' }}
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
                 >
@@ -630,7 +656,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                       const reminded = remindedIds.includes(st.id);
                       return (
                         <tr key={st.id} onClick={() => setSelectedStudent(st)} style={{ cursor: 'pointer' }}>
-                          <td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                               <span
                                 style={{
@@ -652,24 +678,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                               <span style={{ fontWeight: 600 }}>{st.name}</span>
                             </div>
                           </td>
-                          <td style={{ color: 'var(--text-secondary)' }}>{st.className}</td>
-                          <td><span className="badge badge-slate">{st.cefr}</span></td>
-                          <td className="tabular" style={{ fontWeight: 700 }}>{st.avgScore}/100</td>
-                          <td className="tabular" style={{ color: 'var(--text-secondary)', fontSize: 12.5 }}>
+                          <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{st.className}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}><span className="badge badge-slate">{st.cefr}</span></td>
+                          <td className="tabular" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{st.avgScore}/100</td>
+                          <td className="tabular" style={{ color: 'var(--text-secondary)', fontSize: 12.5, whiteSpace: 'nowrap' }}>
                             {st.pronunciationAvg} / {st.grammarAvg}
                           </td>
-                          <td className="tabular" style={{ fontSize: 12.5 }}>
+                          <td className="tabular" style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#b45309', fontWeight: 700 }}>
                               <Flame size={13} fill="#f59e0b" color="#f59e0b" /> {st.streakDays}
                             </span>
                           </td>
-                          <td className="tabular">{st.weeklyMinutes} phút</td>
-                          <td>
-                            {st.homeworkStatus === 'completed' && <span className="badge badge-emerald">Hoàn thành</span>}
-                            {st.homeworkStatus === 'in_progress' && <span className="badge badge-amber">Đang làm</span>}
-                            {st.homeworkStatus === 'overdue' && <span className="badge badge-rose">Chưa nộp</span>}
+                          <td className="tabular" style={{ whiteSpace: 'nowrap' }}>{st.weeklyMinutes} phút</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {st.homeworkStatus === 'completed' && <span className="badge badge-emerald" style={{ whiteSpace: 'nowrap' }}>Hoàn thành</span>}
+                            {st.homeworkStatus === 'in_progress' && <span className="badge badge-amber" style={{ whiteSpace: 'nowrap' }}>Đang làm</span>}
+                            {st.homeworkStatus === 'overdue' && <span className="badge badge-rose" style={{ whiteSpace: 'nowrap' }}>Chưa nộp</span>}
                           </td>
-                          <td onClick={(e) => e.stopPropagation()}>
+                          <td style={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                             {st.homeworkStatus !== 'completed' ? (
                               <button
                                 type="button"
@@ -677,6 +703,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                                 style={{
                                   height: 28,
                                   fontSize: 11.5,
+                                  whiteSpace: 'nowrap',
                                   background: reminded ? '#ecfdf5' : '#fef6df',
                                   color: reminded ? '#15803d' : '#9a6b00',
                                   borderColor: reminded ? '#a7f3d0' : '#fde68a',
@@ -689,7 +716,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
                               <button
                                 type="button"
                                 className="icon-btn"
-                                style={{ height: 28, fontSize: 11.5 }}
+                                style={{ height: 28, fontSize: 11.5, whiteSpace: 'nowrap' }}
                                 onClick={() => setSelectedStudent(st)}
                               >
                                 Chi tiết
