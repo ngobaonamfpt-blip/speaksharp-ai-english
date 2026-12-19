@@ -2,18 +2,25 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
+  BookOpen,
   Building2,
   CheckCircle2,
+  Cloud,
   Gavel,
-  GraduationCap,
   Globe,
+  GraduationCap,
   HeartHandshake,
+  Layers,
+  Map as MapIcon,
   Mic,
   Play,
   RotateCcw,
   Sliders,
   Sparkles,
+  Trophy,
+  Users,
   Volume2,
+  XCircle,
 } from 'lucide-react';
 import { DebateTopic, Persona, TopicCategory } from '../types';
 import { Reveal } from './Reveal';
@@ -25,6 +32,8 @@ interface LandingPageProps {
   onOpenPricing: () => void;
   onOpenDashboard: () => void;
   onOpenWorld3D?: () => void;
+  onOpenLearn?: () => void;
+  onOpenAuth?: (mode: 'login' | 'register') => void;
 }
 
 const PHONE_SAMPLES = [
@@ -42,16 +51,51 @@ const PHONE_SAMPLES = [
   },
 ];
 
+const HERO_FACTS = [
+  { icon: <BookOpen size={15} />, label: '48 Unit SGK Global Success lớp 6–9' },
+  { icon: <Mic size={15} />, label: 'Chấm phát âm IPA & sửa ngữ pháp tức thì' },
+  { icon: <Globe size={15} />, label: '4 bản đồ Thế giới 3D Online' },
+  { icon: <Cloud size={15} />, label: 'Tài khoản + đồng bộ tiến độ' },
+];
+
+const MINI_DEMO = [
+  {
+    tag: 'Từ vựng · B1',
+    question: 'Từ "personalized" trong câu "AI tutors give personalized feedback" có nghĩa là gì?',
+    options: ['Cá nhân hóa theo từng người học', 'Đồng bộ giống nhau cho mọi người', 'Thay thế hoàn toàn giáo viên', 'Bài tập viết tay truyền thống'],
+    correct: 0,
+    explain: '"Personalized" = được cá nhân hóa, điều chỉnh riêng cho từng học sinh.',
+  },
+  {
+    tag: 'Ngữ pháp · B1–B2',
+    question: 'Câu nào viết ĐÚNG ngữ pháp nhất?',
+    options: [
+      'I am agree that practice help students improve.',
+      'She strongly believes that daily practice builds confidence.',
+      'People is needing more better English skills.',
+      'He suggest that we should practicing every day.',
+    ],
+    correct: 1,
+    explain: 'Chủ ngữ số ít "She" đi với "believes"; "practice" là danh từ không đếm được nên động từ "builds" chia số ít.',
+  },
+];
+
 export const LandingPage: React.FC<LandingPageProps> = ({
+  topics,
   onStartPractice,
   onSelectCategory,
   onOpenPricing,
   onOpenDashboard,
   onOpenWorld3D,
+  onOpenLearn,
+  onOpenAuth,
 }) => {
   const [sampleIdx, setSampleIdx] = useState(0);
   const [scrollY, setScrollY] = useState(0);
+  const [demoIdx, setDemoIdx] = useState(0);
+  const [demoPick, setDemoPick] = useState<number | null>(null);
   const current = PHONE_SAMPLES[sampleIdx];
+  const demo = MINI_DEMO[demoIdx];
 
   useEffect(() => {
     const onScroll = () => setScrollY(window.scrollY);
@@ -69,15 +113,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     window.speechSynthesis.speak(u);
   };
 
+  const startFree = () => {
+    if (onOpenAuth) onOpenAuth('register');
+    else onStartPractice('buddy');
+  };
+
+  const heroTopicCount = topics.length;
+
   // Subtle GPU parallax for Hero phone mockup
   const phoneParallaxY = Math.min(48, scrollY * 0.11);
+  const heroParallaxStyle: React.CSSProperties =
+    typeof window !== 'undefined' && window.innerWidth <= 900
+      ? {}
+      : { transform: `translateY(${phoneParallaxY}px)`, transition: 'transform 0.1s ease-out' };
 
   return (
     <div>
       {/* 1. MANGO-STYLE DARK HERO + TILTED INTERACTIVE PHONE MOCKUP */}
       <section className="mango-hero">
         <div className="mango-hero-grid">
-          <div>
+          <div className="hero-copy">
             <div
               className="hero-enter"
               style={{
@@ -92,10 +147,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 fontSize: 12.5,
                 fontWeight: 700,
                 marginBottom: 16,
+                flexWrap: 'wrap',
               }}
             >
               <Sparkles size={13} />
-              <span>Cố Đô Cyber 75 · Thế giới 3D Anime & AI Luyện Nói Tiếng Anh</span>
+              <span>Cố Đô Cyber 75 · FPT NextGen Startup 2026 · AI Luyện Nói Tiếng Anh</span>
             </div>
 
             <h1 className="mango-hero-title hero-enter">
@@ -103,20 +159,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </h1>
 
             <p className="mango-hero-sub hero-enter hero-enter-d1">
-              Luyện nói & phản biện 1-1 cùng AI 24/7 kết hợp 4 bản đồ Thế giới 3D Anime Online (Thị trấn biển, Hành tinh mở, Sân bay Quốc tế & Siêu thị Fresh Mart). Giúp học sinh THCS & THPT vượt qua nỗi sợ nói tiếng Anh qua nhập vai tình huống thực tế và chấm phát âm IPA.
+              Luyện nói & phản biện 1-1 cùng AI 24/7, kết hợp 4 bản đồ Thế giới 3D Anime Online (Thị trấn biển, Hành tinh mở, Sân bay Quốc tế & Siêu thị Fresh Mart). Giúp học sinh THCS & THPT vượt qua nỗi sợ nói tiếng Anh qua nhập vai tình huống thực tế, bài luyện từ vựng – ngữ pháp và chấm phát âm IPA tức thì.
             </p>
 
-            <div className="mango-hero-cta hero-enter hero-enter-d2" style={{ flexWrap: 'wrap' }}>
+            <div className="mango-hero-cta hero-enter hero-enter-d2">
+              <button
+                className="btn-gold"
+                style={{
+                  padding: '13px 24px',
+                  fontSize: 15,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+                onClick={() => onStartPractice('buddy')}
+              >
+                <Mic size={17} />
+                Luyện nói AI 1-1 miễn phí
+              </button>
+
               {onOpenWorld3D && (
                 <button
-                  className="btn-gold"
-                  style={{
-                    padding: '13px 24px',
-                    fontSize: 15,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
+                  className="hero-secondary-btn"
                   onClick={onOpenWorld3D}
                 >
                   <Globe size={17} />
@@ -124,66 +188,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               )}
 
-              <button
-                className={onOpenWorld3D ? undefined : 'btn-gold'}
-                style={
-                  onOpenWorld3D
-                    ? {
-                        padding: '12px 22px',
-                        fontSize: 14.5,
-                        fontWeight: 700,
-                        borderRadius: 12,
-                        border: '1.5px solid rgba(255,255,255,0.28)',
-                        background: 'rgba(255,255,255,0.08)',
-                        color: '#ffffff',
-                        cursor: 'pointer',
-                        fontFamily: 'inherit',
-                      }
-                    : { padding: '13px 26px', fontSize: 15 }
-                }
-                onClick={() => onStartPractice('buddy')}
-              >
-                Luyện nói AI 1-1
-              </button>
-
-              <button
-                onClick={() => onStartPractice('judge')}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'rgba(255,255,255,0.85)',
-                  fontFamily: 'inherit',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <span
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.12)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
+              <button className="hero-text-btn" onClick={() => onStartPractice('judge')}>
+                <span className="hero-play-circle">
                   <Play size={13} fill="white" color="white" />
                 </span>
                 Phản biện Giám khảo AI
               </button>
             </div>
+
+            <div className="hero-enter hero-enter-d2" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
+              {onOpenLearn && (
+                <button className="hero-quiet-link" onClick={onOpenLearn}>
+                  <MapIcon size={14} /> Xem lộ trình học theo khối lớp
+                </button>
+              )}
+              {onOpenAuth && (
+                <button className="hero-quiet-link" onClick={() => onOpenAuth('login')}>
+                  Đã có tài khoản? Đăng nhập để đồng bộ tiến độ
+                </button>
+              )}
+            </div>
+
+            <div className="hero-fact-row hero-enter hero-enter-d3">
+              {HERO_FACTS.map((fact) => (
+                <div className="hero-fact" key={fact.label}>
+                  <span className="hero-fact-icon">{fact.icon}</span>
+                  <span>{fact.label}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Right: Tilted Phone Mockup with real lifestyle photo in circle */}
-          <div
-            className="phone-stage hero-enter hero-enter-d3"
-            style={{ transform: `translateY(${phoneParallaxY}px)`, transition: 'transform 0.1s ease-out' }}
-          >
+          <div className="phone-stage hero-enter hero-enter-d3" style={heroParallaxStyle}>
             <div className="phone-circle-bg">
               <img
                 src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80"
@@ -267,14 +304,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* 2. DẢI GIÁ TRỊ NỔI BẬT */}
       <section
         id="speaksharp-highlights"
-        style={{ background: 'var(--bg-warm)', borderBottom: '1px solid var(--border)', padding: '30px 36px' }}
+        style={{ background: 'var(--bg-warm)', borderBottom: '1px solid var(--border)', padding: '30px 24px' }}
       >
         <div
           style={{
             maxWidth: 1160,
             margin: '0 auto',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
             gap: 20,
             textAlign: 'center',
           }}
@@ -283,7 +320,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             { num: '24/7', label: 'Luyện phản xạ nói mọi lúc, không áp lực' },
             { num: 'Chuẩn IPA', label: 'Chấm phát âm & sửa lỗi ngữ pháp tức thì' },
             { num: 'A2 → C1', label: 'Tự động điều chỉnh tốc độ & độ khó từ vựng' },
-            { num: 'Tiết kiệm 90%', label: 'So với thuê gia sư bản xứ 300k–600k/giờ' },
+            { num: `${heroTopicCount}+ chủ đề`, label: 'SGK Global Success 6–9, IELTS, WSDC, Du học & đời sống' },
           ].map((stat, idx) => (
             <Reveal key={stat.num} variant="fade-up" delay={idx * 90}>
               <div className="display-font" style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)' }}>
@@ -297,8 +334,120 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 3. VẤN ĐỀ THỰC TRẠNG & GIẢI PHÁP ĐỘT PHÁ */}
+      {/* 3. DÙNG THỬ TƯƠNG TÁC NGAY TRÊN TRANG CHỦ */}
       <section className="landing-section">
+        <div className="landing-inner">
+          <div className="landing-demo-grid">
+            <Reveal variant="fade-left">
+              <div>
+                <div className="section-label" style={{ color: '#b45309' }}>
+                  <Sparkles size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                  TRẢI NGHIỆM NHANH
+                </div>
+                <h2 className="display-font" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.2, marginTop: 6 }}>
+                  Thử một câu hỏi thật từ Phòng Luyện Nói
+                </h2>
+                <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginTop: 10, lineHeight: 1.65 }}>
+                  Mỗi bài luyện gồm 8 câu kết hợp 5 dạng bài: từ vựng, ghép câu, luyện nghe, sửa ngữ pháp và thử thách nói có chấm IPA. Trả lời xong, bạn nhận giải thích tiếng Việt và XP ngay lập tức.
+                </p>
+                <ul style={{ listStyle: 'none', display: 'grid', gap: 9, marginTop: 16, fontSize: 14, color: 'var(--text-secondary)' }}>
+                  {[
+                    '5 dạng bài luân phiên, tổng kết & xem lại từng câu sau khi hoàn thành',
+                    'Tự chấm phát âm theo từng từ bằng IPA và gợi ý Better Expressions',
+                    'Hỏi trực tiếp Chatbot AI khi gặp câu khó (không cần cài đặt gì)',
+                  ].map((line) => (
+                    <li key={line} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                      <CheckCircle2 size={16} color="#16a34a" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
+
+            <Reveal variant="fade-right" delay={100}>
+              <div className="demo-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                  <span className="badge badge-indigo">{demo.tag}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }} className="tabular">
+                    Câu {demoIdx + 1}/{MINI_DEMO.length}
+                  </span>
+                </div>
+                <div className="display-font" style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.4 }}>
+                  {demo.question}
+                </div>
+                <div style={{ display: 'grid', gap: 9, marginTop: 14 }}>
+                  {demo.options.map((opt, idx) => {
+                    const picked = demoPick === idx;
+                    const isCorrect = idx === demo.correct;
+                    const showCorrect = demoPick !== null && isCorrect;
+                    const showWrong = demoPick !== null && picked && !isCorrect;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        className={`demo-option ${picked && demoPick === null ? 'picked' : ''}`}
+                        style={{
+                          borderColor: showCorrect ? '#16a34a' : showWrong ? '#dc2626' : undefined,
+                          background: showCorrect ? '#dcfce7' : showWrong ? '#fee2e2' : undefined,
+                          color: showCorrect ? '#14532d' : showWrong ? '#991b1b' : undefined,
+                        }}
+                        disabled={demoPick !== null}
+                        onClick={() => setDemoPick(idx)}
+                      >
+                        <span className="demo-option-key">{String.fromCharCode(65 + idx)}</span>
+                        <span style={{ flex: 1 }}>{opt}</span>
+                        {showCorrect && <CheckCircle2 size={17} color="#16a34a" />}
+                        {showWrong && <XCircle size={17} color="#dc2626" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {demoPick !== null && (
+                  <div className="demo-result">
+                    <div style={{ fontWeight: 800, color: demoPick === demo.correct ? '#15803d' : '#b91c1c', fontSize: 14 }}>
+                      {demoPick === demo.correct ? 'Chính xác! +25 XP' : 'Chưa đúng — xem giải thích nhé:'}
+                    </div>
+                    <div style={{ fontSize: 13, color: '#374151', marginTop: 3, lineHeight: 1.55 }}>{demo.explain}</div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                      {demoIdx + 1 < MINI_DEMO.length ? (
+                        <button
+                          className="btn-primary"
+                          style={{ padding: '9px 16px' }}
+                          onClick={() => {
+                            setDemoIdx((i) => i + 1);
+                            setDemoPick(null);
+                          }}
+                        >
+                          Câu tiếp theo <ArrowRight size={14} />
+                        </button>
+                      ) : (
+                        <button className="btn-primary" style={{ padding: '9px 16px' }} onClick={() => onStartPractice('buddy')}>
+                          Luyện trọn bộ 8 câu <ArrowRight size={14} />
+                        </button>
+                      )}
+                      <button
+                        className="btn-secondary"
+                        style={{ padding: '9px 14px' }}
+                        onClick={() => {
+                          setDemoIdx(0);
+                          setDemoPick(null);
+                        }}
+                      >
+                        <RotateCcw size={14} /> Làm lại
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. VẤN ĐỀ THỰC TRẠNG & GIẢI PHÁP ĐỘT PHÁ */}
+      <section className="landing-section warm">
         <div className="landing-inner">
           <Reveal variant="fade-up">
             <div className="section-heading">
@@ -309,7 +458,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </Reveal>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 22 }}>
+          <div className="landing-two-col">
             <Reveal variant="fade-left" delay={80}>
               <div className="clean-card" style={{ background: '#fffaf9', borderColor: '#fecaca', height: '100%' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--rose)', fontWeight: 700, fontSize: 13, marginBottom: 14 }}>
@@ -351,43 +500,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 4. CÁCH THỨC HOẠT ĐỘNG — 3 TRỤ CỘT */}
-      <section className="landing-section warm">
+      {/* 5. CÁCH THỨC HOẠT ĐỘNG — 4 BƯỚC */}
+      <section className="landing-section">
         <div className="landing-inner">
           <Reveal variant="fade-up">
             <div className="section-heading">
-              <h2>Phương pháp luyện phản xạ của SpeakSharp</h2>
-              <p>
-                Trải nghiệm luyện nói trực quan, giúp bạn tiến bộ rõ rệt sau mỗi phiên 15 phút.
-              </p>
+              <h2>Một buổi luyện 15 phút cùng SpeakSharp</h2>
+              <p>Trải nghiệm luyện nói trực quan, giúp bạn tiến bộ rõ rệt sau mỗi phiên học.</p>
             </div>
           </Reveal>
 
-          <div className="feature-grid-3">
+          <div className="landing-four-col">
             {[
               {
-                icon: <Gavel size={22} style={{ marginBottom: 14, color: '#141517' }} />,
-                title: '1. Chọn vai trò AI phù hợp',
+                icon: <GraduationCap size={22} />,
+                step: 'Bước 1',
+                title: 'Khảo sát mục tiêu',
+                desc: 'Chọn mục tiêu (IELTS, WSDC, giao tiếp, phỏng vấn du học), trình độ CEFR và thời gian học mỗi ngày để cá nhân hóa lộ trình.',
+              },
+              {
+                icon: <Gavel size={22} />,
+                step: 'Bước 2',
+                title: 'Chọn vai trò AI',
                 desc: 'Luyện cùng Bạn đồng hành để khởi động tự tin hoặc đối đầu Giám khảo tranh biện để rèn lập luận chặt chẽ.',
               },
               {
-                icon: <Sliders size={22} style={{ marginBottom: 14, color: '#141517' }} />,
-                title: '2. AI thích ứng theo trình độ',
-                desc: 'Hệ thống tự nhận diện năng lực (A2–C1) để điều chỉnh tốc độ nói (0.82x – 1.14x) và độ sâu câu hỏi phản biện.',
+                icon: <Sliders size={22} />,
+                step: 'Bước 3',
+                title: 'Luyện thích ứng A2–C1',
+                desc: 'Hệ thống điều chỉnh tốc độ nói, độ khó câu hỏi và từ vựng theo năng lực thực tế của bạn.',
               },
               {
-                icon: <CheckCircle2 size={22} style={{ marginBottom: 14, color: '#141517' }} />,
-                title: '3. Sửa lỗi & nâng cấp tức thì',
-                desc: 'Xem ngay điểm phát âm từng từ IPA, sửa lỗi ngữ pháp bằng tiếng Việt và lưu các mẫu câu Better Expressions vào sổ tay.',
+                icon: <Trophy size={22} />,
+                step: 'Bước 4',
+                title: 'Nhận phản hồi & XP',
+                desc: 'Xem điểm phát âm từng từ IPA, lỗi ngữ pháp bằng tiếng Việt, lưu mẫu câu hay và đồng bộ tiến độ vào hồ sơ.',
               },
             ].map((item, idx) => (
-              <Reveal key={item.title} variant="fade-up" delay={idx * 110}>
-                <div className="clean-card" style={{ height: '100%' }}>
-                  {item.icon}
-                  <h3 className="display-font" style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>
+              <Reveal key={item.step} variant="fade-up" delay={idx * 90}>
+                <div className="clean-card landing-step-card">
+                  <div className="step-icon">{item.icon}</div>
+                  <div className="section-label" style={{ marginBottom: 4 }}>{item.step}</div>
+                  <h3 className="display-font" style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>
                     {item.title}
                   </h3>
-                  <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>{item.desc}</p>
+                  <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{item.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -395,13 +552,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 5. KHÁM PHÁ KHO CHỦ ĐỀ THỰC CHIẾN */}
-      <section className="landing-section">
+      {/* 6. KHÁM PHÁ KHO CHỦ ĐỀ THỰC CHIẾN */}
+      <section className="landing-section warm">
         <div className="landing-inner">
           <Reveal variant="fade-up">
             <div className="section-heading">
               <h2>Kho chủ đề đa dạng theo mục tiêu</h2>
-              <p>Từ giao tiếp hằng ngày đến luyện thi IELTS, hùng biện WSDC và phỏng vấn học bổng.</p>
+              <p>Từ giao tiếp hằng ngày đến luyện thi IELTS, hùng biện WSDC và phỏng vấn học bổng — cộng thêm 48 Unit SGK Global Success lớp 6–9.</p>
             </div>
           </Reveal>
 
@@ -457,22 +614,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </Reveal>
             ))}
           </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 22 }}>
+            {[
+              { label: 'THCS & Đời sống', icon: <Layers size={13} /> },
+              { label: 'Global Success 6–9', icon: <BookOpen size={13} /> },
+              { label: 'Thế giới 3D nhập vai', icon: <Globe size={13} /> },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                className="landing-chip"
+                onClick={() => {
+                  if (chip.label === 'THCS & Đời sống') onSelectCategory('THCS & Đời sống');
+                  else if (chip.label === 'Thế giới 3D nhập vai') onOpenWorld3D?.();
+                  else onOpenLearn?.();
+                }}
+              >
+                {chip.icon} {chip.label} <ArrowRight size={13} />
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* 6. DÀNH CHO HỌC SINH & NHÀ TRƯỜNG */}
-      <section className="landing-section warm">
+      {/* 7. DÀNH CHO HỌC SINH & NHÀ TRƯỜNG */}
+      <section className="landing-section">
         <div className="landing-inner">
           <Reveal variant="fade-up">
             <div className="section-heading">
               <h2>Giải pháp cho cả Học sinh & Trường học</h2>
-              <p>Linh hoạt từ gói miễn phí hằng ngày đến hệ thống quản lý bài tập nói cho cả trường.</p>
+              <p>Linh hoạt từ gói miễn phí hằng ngày đến hệ thống quản lý bài tập nói cho cả lớp.</p>
             </div>
           </Reveal>
 
           <div className="feature-grid-3">
             <Reveal variant="fade-up" delay={0}>
-              <div className="clean-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, height: '100%', padding: 18 }}>
+              <div className="clean-card landing-plan-card">
                 <div className="img-cover-wrap" style={{ height: 155 }}>
                   <img
                     src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80"
@@ -480,23 +657,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     loading="lazy"
                   />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <HeartHandshake size={19} color="#141517" />
-                  <h3 className="display-font" style={{ fontSize: 18, fontWeight: 800 }}>Freemium (B2C)</h3>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <HeartHandshake size={19} color="#141517" />
+                    <h3 className="display-font" style={{ fontSize: 18, fontWeight: 800 }}>Freemium (B2C)</h3>
+                  </div>
+                  <span className="badge badge-slate">0đ</span>
                 </div>
                 <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-                  Miễn phí <strong>15 phút mỗi ngày</strong> giúp học sinh làm quen, vượt qua rào cản tâm lý và xây dựng thói quen nói tiếng Anh.
+                  Miễn phí <strong>15 phút mỗi ngày</strong> giúp học sinh làm quen, vượt qua rào cản tâm lý và xây dựng thói quen nói tiếng Anh. Tạo tài khoản miễn phí để đồng bộ tiến độ.
                 </p>
-                <div style={{ marginTop: 'auto', paddingTop: 10 }}>
+                <div style={{ marginTop: 'auto', paddingTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button className="btn-secondary" onClick={() => onStartPractice('buddy')}>
                     Dùng thử miễn phí
                   </button>
+                  {onOpenAuth && (
+                    <button className="btn-secondary" onClick={() => onOpenAuth('register')}>
+                      Tạo tài khoản
+                    </button>
+                  )}
                 </div>
               </div>
             </Reveal>
 
             <Reveal variant="fade-up" delay={110}>
-              <div className="clean-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, borderColor: 'var(--gold)', borderWidth: 2, height: '100%', padding: 18 }}>
+              <div className="clean-card landing-plan-card" style={{ borderColor: 'var(--gold)', borderWidth: 2 }}>
                 <div className="img-cover-wrap" style={{ height: 155 }}>
                   <img
                     src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80"
@@ -504,14 +689,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     loading="lazy"
                   />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <GraduationCap size={19} color="#b45309" />
-                  <h3 className="display-font" style={{ fontSize: 18, fontWeight: 800 }}>Pro Học sinh</h3>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <GraduationCap size={19} color="#b45309" />
+                    <h3 className="display-font" style={{ fontSize: 18, fontWeight: 800 }}>Pro Học sinh</h3>
+                  </div>
+                  <span className="badge badge-amber">Phổ biến</span>
                 </div>
                 <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-                  Chỉ <strong>99.000đ – 149.000đ/tháng</strong>: không giới hạn thời lượng tranh biện, mở toàn bộ kho IELTS, TOEFL, WSDC & báo cáo lỗi sai chi tiết.
+                  Chỉ <strong>99.000đ/tháng</strong> (còn <strong>69.000đ/tháng</strong> khi đăng ký theo quý — 207.000đ/quý): không giới hạn thời lượng luyện nói, mở toàn bộ kho IELTS, WSDC, Du học, 48 Unit Global Success & báo cáo lỗi sai chi tiết.
                 </p>
-                <div style={{ marginTop: 'auto', paddingTop: 10 }}>
+                <div style={{ marginTop: 'auto', paddingTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button className="btn-gold" onClick={onOpenPricing}>
                     Xem chi tiết gói Pro
                   </button>
@@ -520,61 +708,90 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </Reveal>
 
             <Reveal variant="fade-up" delay={220}>
-              <div className="clean-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, height: '100%', padding: 18 }}>
+              <div className="clean-card landing-plan-card">
                 <div className="img-cover-wrap" style={{ height: 155 }}>
                   <img
                     src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80"
-                    alt="Lớp học Trường THPT và Trung tâm Ngoại ngữ"
+                    alt="Lớp học THPT và Trung tâm Ngoại ngữ"
                     loading="lazy"
                   />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Building2 size={19} color="var(--teal)" />
-                  <h3 className="display-font" style={{ fontSize: 18, fontWeight: 800 }}>Trường THPT & Trung tâm</h3>
+                  <h3 className="display-font" style={{ fontSize: 18, fontWeight: 800 }}>Trường THCS – THPT & Trung tâm</h3>
                 </div>
                 <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-                  Bản quyền theo lớp/trường: giao bài tập nói về nhà, Dashboard quản trị tiến độ và AI chấm điểm tự động cho lớp 30–40 học sinh.
+                  Bản quyền theo lớp/trường: giao bài tập nói về nhà, theo dõi tiến độ trên Dashboard và để AI chấm điểm tự động cho lớp 30–40 học sinh.
                 </p>
-                <div style={{ marginTop: 'auto', paddingTop: 10 }}>
+                <div style={{ marginTop: 'auto', paddingTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button className="btn-secondary" onClick={onOpenDashboard}>
-                    Xem Dashboard B2B
+                    Xem Dashboard B2B (demo)
                   </button>
                 </div>
               </div>
             </Reveal>
           </div>
+        </div>
+      </section>
 
-          {/* 7. BANNER CTA CUỐI TRANG */}
+      {/* 8. CÂU CHUYỆN DỰ ÁN */}
+      <section className="landing-section warm">
+        <div className="landing-inner">
+          <Reveal variant="zoom-in">
+            <div className="landing-story">
+              <div style={{ maxWidth: 620 }}>
+                <div className="section-label" style={{ color: '#f5bd33' }}>
+                  <Users size={13} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+                  DỰ ÁN KHỞI NGHIỆP HỌC SINH
+                </div>
+                <h2 className="display-font" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.3, marginTop: 8 }}>
+                  Đội Cố Đô Cyber 75 — FPT School Huế
+                </h2>
+                <p style={{ fontSize: 14.5, color: '#cbd5e1', marginTop: 10, lineHeight: 1.7 }}>
+                  SpeakSharp được phát triển bởi nhóm học sinh trong cuộc thi <strong style={{ color: 'white' }}>FPT NextGen Startup 2026</strong>, với mong muốn giúp mọi học sinh Việt Nam có một môi trường luyện nói tiếng Anh an toàn, vui vẻ và chi phí thấp. Sản phẩm đang ở giai đoạn hoàn thiện sản phẩm thử nghiệm (MVP) và liên tục cải tiến từ phản hồi người dùng.
+                </p>
+              </div>
+              <div className="landing-story-stats">
+                {[
+                  { num: '48', label: 'Unit SGK Global Success lớp 6–9' },
+                  { num: '4', label: 'Bản đồ Thế giới 3D Online' },
+                  { num: '13', label: 'Nhiệm vụ nhập vai 3D' },
+                  { num: '5', label: 'Dạng bài luyện tập trong mỗi chủ đề' },
+                ].map((s) => (
+                  <div key={s.label} className="landing-story-stat">
+                    <div className="display-font" style={{ fontSize: 26, fontWeight: 800, color: '#f5bd33' }}>{s.num}</div>
+                    <div style={{ fontSize: 12.5, color: '#cbd5e1', lineHeight: 1.45 }}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+
+          {/* 9. BANNER CTA CUỐI TRANG */}
           <Reveal variant="zoom-in" delay={100}>
-            <div
-              style={{
-                marginTop: 48,
-                background: 'var(--dark-bg)',
-                color: 'white',
-                borderRadius: 20,
-                padding: '42px 40px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 24,
-              }}
-            >
+            <div className="landing-final-cta">
               <div style={{ maxWidth: 600 }}>
                 <h2 className="display-font" style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.25 }}>
                   Bắt đầu hành trình nói tiếng Anh tự tin cùng SpeakSharp
                 </h2>
-                <p style={{ fontSize: 15, color: '#a1a7b3', marginTop: 8 }}>
-                  Trải nghiệm ngay 15 phút luyện nói & phản biện 1-1 miễn phí mỗi ngày ngay trên trình duyệt.
+                <p style={{ fontSize: 15, color: '#a1a7b3', marginTop: 8, lineHeight: 1.6 }}>
+                  Trải nghiệm ngay 15 phút luyện nói & phản biện 1-1 miễn phí mỗi ngày ngay trên trình duyệt. Tạo tài khoản để lưu XP, chuỗi streak và không bỏ lỡ tiến độ khi đổi thiết bị.
                 </p>
               </div>
-              <button
-                className="btn-gold"
-                style={{ padding: '14px 28px', fontSize: 15 }}
-                onClick={() => onStartPractice('buddy')}
-              >
-                Bắt đầu miễn phí ngay <ArrowRight size={16} />
-              </button>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  className="btn-gold"
+                  style={{ padding: '14px 26px', fontSize: 15 }}
+                  onClick={() => onStartPractice('buddy')}
+                >
+                  Luyện ngay miễn phí <ArrowRight size={16} />
+                </button>
+                {onOpenAuth && (
+                  <button className="hero-secondary-btn" onClick={() => onOpenAuth('register')}>
+                    Tạo tài khoản để đồng bộ
+                  </button>
+                )}
+              </div>
             </div>
           </Reveal>
         </div>
@@ -593,16 +810,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             gap: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'white' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'white', flexWrap: 'wrap' }}>
             <div className="brand-mark" style={{ width: 30, height: 30 }}>
               <Mic size={15} />
             </div>
             <strong style={{ fontSize: 15 }}>SpeakSharp</strong>
             <span style={{ color: '#9ca3af' }}>— Trợ lý Luyện nói & Phản biện Tiếng Anh AI 24/7</span>
           </div>
-          <div style={{ display: 'flex', gap: 20, fontSize: 13 }}>
-            <span>Freemium · Pro B2C · Trường học B2B</span>
+          <div className="footer-links" style={{ display: 'flex', gap: 16, fontSize: 13, flexWrap: 'wrap' }}>
+            <button className="footer-link-btn" onClick={() => onStartPractice('buddy')}>Phòng luyện nói</button>
+            <button className="footer-link-btn" onClick={onOpenPricing}>Bảng giá</button>
+            {onOpenWorld3D && <button className="footer-link-btn" onClick={onOpenWorld3D}>Thế giới 3D</button>}
+            <button className="footer-link-btn" onClick={onOpenDashboard}>Trường học</button>
           </div>
+        </div>
+        <div style={{ maxWidth: 1160, margin: '18px auto 8px', fontSize: 12.5, color: '#6b7280', textAlign: 'center' }}>
+          Freemium · Pro B2C · Trường học B2B — Dự án FPT NextGen Startup 2026 · Đội Cố Đô Cyber 75 · FPT School Huế
         </div>
       </footer>
     </div>

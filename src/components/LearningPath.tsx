@@ -48,8 +48,9 @@ interface LearningPathProps {
   isPro: boolean;
   totalXp: number;
   streakDays: number;
+  dailyQuests?: { date: string; xp: number; lessons: number; world: number };
   onStartTopic: (topic: DebateTopic) => void;
-  onEarnXp?: (xp: number) => void;
+  onEarnXp?: (xp: number, source?: 'quiz' | 'world' | 'chest' | 'lesson') => void;
   onOpenWorld3D?: () => void;
   onOpenStore: () => void;
   onOpenSurvey: () => void;
@@ -261,6 +262,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
   isPro,
   totalXp,
   streakDays,
+  dailyQuests,
   onStartTopic,
   onEarnXp,
   onOpenWorld3D,
@@ -375,8 +377,8 @@ export const LearningPath: React.FC<LearningPathProps> = ({
     readLocalArrayLen('speaksharp_roleplay_airport_v1') +
     readLocalArrayLen('speaksharp_roleplay_supermarket_v1');
 
-  const dailyXpProgress = Math.min(50, Math.max(0, totalXp - 120));
-  const dailyLessonsDone = completedTopicIds.length;
+  const dailyXpProgress = Math.min(50, Math.max(0, dailyQuests?.xp ?? 0));
+  const dailyLessonsDone = dailyQuests?.lessons ?? 0;
   const totalLessonsCount = trackTopicIds.length;
   const overallPct = Math.min(100, Math.round((completedInTrack / Math.max(1, totalLessonsCount)) * 100));
 
@@ -401,7 +403,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
     } catch {
       // ignore
     }
-    onEarnXp?.(unit.chestXp);
+    onEarnXp?.(unit.chestXp, 'chest');
     showNotice(`🎁 Chúc mừng! Bạn vừa mở ${unit.chestLabel}!`);
   };
 
@@ -416,7 +418,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
     if (quizPick) return;
     setQuizPick(opt);
     if (opt === curQuiz.ans) {
-      onEarnXp?.(10);
+      onEarnXp?.(10, 'quiz');
       showNotice('⚡ Chính xác! +10 XP phản xạ nhanh!');
     }
   };
@@ -867,13 +869,13 @@ export const LearningPath: React.FC<LearningPathProps> = ({
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700, marginBottom: 5 }}>
                   <span>Nhập vai 1 nhiệm vụ Thế giới 3D</span>
-                  <span className="tabular" style={{ color: '#b45309' }}>{Math.min(1, world3DDone)}/1</span>
+                  <span className="tabular" style={{ color: '#b45309' }}>{Math.min(1, dailyQuests?.world ?? 0)}/1</span>
                 </div>
                 <div className="duo-progress-track" style={{ height: 10 }}>
                   <div
                     className="duo-progress-fill"
                     style={{
-                      width: `${Math.min(1, world3DDone) * 100}%`,
+                      width: `${Math.min(1, dailyQuests?.world ?? 0) * 100}%`,
                     }}
                   />
                 </div>
@@ -965,7 +967,7 @@ export const LearningPath: React.FC<LearningPathProps> = ({
                 Mở khóa trọn bộ 5 Phần (15 bài IELTS, WSDC, Shark Tank, Du học) + không giới hạn luyện nói 24/7.
               </p>
               <button className="duo-btn-3d gold" style={{ width: '100%' }} onClick={onOpenStore}>
-                Dùng thử Pro ngay
+                Xem gói Pro
               </button>
             </div>
           )}

@@ -265,7 +265,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
             <span className="badge badge-indigo" style={{ fontWeight: 700 }}>
-              <GraduationCap size={13} /> FPT School Huế · THCS Global Success (Khối 6–9)
+              <GraduationCap size={13} /> Khối 6–9 · Global Success · Dữ liệu minh họa
             </span>
             {overdueCount > 0 && (
               <span className="badge badge-rose">
@@ -276,6 +276,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ topics }) =>
           <h1 className="page-title">Dashboard Giáo Viên & Quản Lý Trường Học (B2B)</h1>
           <p className="page-sub">
             Theo dõi tiến độ luyện nói theo lớp, phát hiện lỗi phát âm IPA toàn khối, giao bài tập Global Success & xuất báo cáo AI.
+          </p>
+          <p style={{ fontSize: 12.5, color: '#92400e', background: '#fef6df', border: '1px solid #f5d78a', borderRadius: 9, padding: '7px 11px', marginTop: 8, display: 'inline-block' }}>
+            <strong>Lưu ý:</strong> Đây là Dashboard B2B bản demo. Danh sách học sinh, điểm số & phân tích lớp là dữ liệu mẫu để minh họa giao diện; bài tập mới bạn giao được lưu lại trên thiết bị/tài khoản của bạn.
           </p>
         </div>
 

@@ -13,22 +13,22 @@ interface PricingViewProps {
 const XP_SHOP_ITEMS = [
   {
     id: 'streak-freeze',
-    title: 'Đóng băng Streak (1 ngày)',
-    desc: 'Bảo vệ chuỗi ngày luyện tập của bạn nếu lỡ bận không kịp nói hôm nay.',
+    title: 'Huy hiệu Khiên lửa Streak',
+    desc: 'Huy hiệu sưu tầm trưng bày trong sổ thành tích (tính năng bảo vệ streak đang phát triển).',
     cost: 100,
     icon: <Shield size={20} color="#b45309" />,
   },
   {
     id: 'double-xp',
     title: 'Nhân đôi XP (30 phút)',
-    desc: 'Nhận x2 điểm XP sau mỗi lượt phản biện tiếng Anh trong 30 phút tới.',
+    desc: 'Nhận x2 điểm XP sau mỗi lượt luyện nói, bài quiz & mở rương trong 30 phút tới.',
     cost: 80,
     icon: <Zap size={20} color="#f5bd33" fill="#f5bd33" />,
   },
   {
     id: 'vip-phrases',
-    title: 'Bộ 50 câu Band 8.0 IELTS',
-    desc: 'Mở khóa bộ Better Expressions chọn lọc cho chủ đề Giáo dục & Công nghệ.',
+    title: 'Huy hiệu Nhà vô địch Band 8.0',
+    desc: 'Huy hiệu sưu tầm dành cho người chăm chỉ tích lũy XP mỗi ngày.',
     cost: 120,
     icon: <Sparkles size={20} color="#141517" />,
   },
@@ -36,7 +36,7 @@ const XP_SHOP_ITEMS = [
 
 export const PricingView: React.FC<PricingViewProps> = ({
   isPro,
-  totalXp = 120,
+  totalXp = 0,
   onSpendXp,
   onTogglePro,
   onOpenDashboard,
@@ -54,6 +54,14 @@ export const PricingView: React.FC<PricingViewProps> = ({
   const handleRedeem = (id: string, cost: number) => {
     if (ownedItems.includes(id) || totalXp < cost) return;
     onSpendXp?.(cost);
+    if (id === 'double-xp') {
+      try {
+        const until = Date.now() + 30 * 60 * 1000;
+        localStorage.setItem('speaksharp_xp_boost_until', String(until));
+      } catch {
+        // ignore
+      }
+    }
     setOwnedItems((prev) => {
       const next = [...prev, id];
       try {
@@ -146,21 +154,28 @@ export const PricingView: React.FC<PricingViewProps> = ({
             </div>
             <h2 style={{ fontSize: 19, fontWeight: 700, marginTop: 6 }}>Pro Subscription</h2>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 3 }}>
-              Luyện thi IELTS, WSDC & phỏng vấn không giới hạn.
+              Luyện thi IELTS, WSDC, Du học & phỏng vấn không giới hạn.
             </p>
           </div>
 
-          <div className="tabular">
-            <span style={{ fontSize: 32, fontWeight: 700 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 6 }}>
+            <span style={{ fontSize: 32, fontWeight: 700 }} className="tabular">
               {billing === 'quarterly' ? '69.000đ' : '99.000đ'}
             </span>
             <span style={{ fontSize: 13, color: 'var(--text-muted)' }}> / tháng</span>
+          </div>
+          <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: -8 }}>
+            {billing === 'quarterly' ? (
+              <>Thanh toán theo quý: <strong>207.000đ/quý</strong> — tiết kiệm 30.000đ mỗi tháng so với gói tháng.</>
+            ) : (
+              <>Thanh toán hằng tháng: <strong>99.000đ/tháng</strong>. Chọn “Theo Quý” để chỉ còn 69.000đ/tháng.</>
+            )}
           </div>
 
           <ul style={{ listStyle: 'none', display: 'grid', gap: 9, fontSize: 13.5 }}>
             {[
               'Không giới hạn thời lượng luyện nói & phản biện 24/7',
-              'Trọn bộ 48 Unit SGK Global Success (Lớp 6–9) + 15 chủ đề IELTS, WSDC & Shark Tank',
+              'Trọn bộ 48 Unit SGK Global Success (Lớp 6–9) + 15 chủ đề IELTS, WSDC, Du học & đời sống',
               'Mở khóa trọn bộ 4 bản đồ 3D Online (Thị trấn, Hành tinh, Sân bay, Siêu thị)',
               'Lưu không giới hạn Sổ tay Better Expressions & chấm phát âm IPA',
             ].map((item) => (
@@ -171,10 +186,13 @@ export const PricingView: React.FC<PricingViewProps> = ({
             ))}
           </ul>
 
-          <div style={{ marginTop: 'auto', paddingTop: 12 }}>
+          <div style={{ marginTop: 'auto', paddingTop: 12, display: 'grid', gap: 8 }}>
             <button className="duo-btn-3d gold" style={{ width: '100%', padding: '10px' }} onClick={() => onTogglePro(!isPro)}>
-              {isPro ? '✓ Đã kích hoạt Demo Pro' : 'Mua / Dùng thử Pro ngay'}
+              {isPro ? '✓ Đang bật Pro (bản demo) — Bấm để tắt' : 'Dùng thử Pro (bản demo trên thiết bị)'}
             </button>
+            <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              <strong>Lưu ý:</strong> Cổng thanh toán trực tuyến chưa được tích hợp. Nút trên bật trải nghiệm Pro cục bộ (demo) để dùng thử tính năng; khi triển khai chính thức, gói Pro sẽ được kích hoạt sau khi thanh toán.
+            </div>
           </div>
         </div>
         </Reveal>
@@ -227,6 +245,9 @@ export const PricingView: React.FC<PricingViewProps> = ({
               Đổi Vật Phẩm bằng điểm XP
             </h2>
           </div>
+          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: -6, marginBottom: 14 }}>
+            Vật phẩm đã đổi được lưu cùng tài khoản. Nhân đôi XP có hiệu lực ngay trong 30 phút; các huy hiệu còn lại dùng để sưu tầm/trưng bày.
+          </p>
         </Reveal>
 
         <div className="feature-grid-3">

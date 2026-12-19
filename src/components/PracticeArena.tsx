@@ -20,12 +20,15 @@ import {
   XCircle,
   Bot,
   Sparkles,
+  Lock,
+  ListChecks,
 } from 'lucide-react';
 import {
   CEFRLevel,
   ChatMessage,
   DebateTopic,
   Persona,
+  QuizAttempt,
   SavedExpression,
   TurnAnalysis,
 } from '../types';
@@ -44,7 +47,9 @@ interface PracticeArenaProps {
   onOpenTopics: () => void;
   isPro: boolean;
   remainingSeconds: number;
+  quotaExhausted: boolean;
   onConsumeSecond: () => void;
+  streakDays: number;
   geminiApiKey: string;
   savedExpressions: SavedExpression[];
   onSaveExpression: (phrase: string, level: string, contextVi: string) => void;
@@ -54,6 +59,13 @@ interface PracticeArenaProps {
   onRetakeSurvey?: () => void;
   surveyGoal?: string;
   onTurnCompleted?: (analysis: TurnAnalysis, xpGained: number) => void;
+  onQuizCompleted?: (attempt: Omit<QuizAttempt, 'id' | 'date'>) => void;
+}
+
+interface AnswerRecord {
+  question: LessonQuestion;
+  userAnswer: string;
+  correct: boolean;
 }
 
 declare global {
@@ -79,7 +91,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   onOpenTopics,
   isPro,
   remainingSeconds,
+  quotaExhausted,
   onConsumeSecond,
+  streakDays,
   geminiApiKey,
   savedExpressions,
   onSaveExpression,
@@ -89,19 +103,24 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   onRetakeSurvey,
   surveyGoal,
   onTurnCompleted,
+  onQuizCompleted,
 }) => {
   // === DUOLINGO LESSON STATE ===
-  const questions = useMemo(() => getQuestionsForTopic(topic), [topic]);
+  const [questions, setQuestions] = useState<LessonQuestion[]>(() => getQuestionsForTopic(topic));
   const [qIndex, setQIndex] = useState(0);
   const [hearts, setHearts] = useState(5);
   const [xpEarned, setXpEarned] = useState(0);
+  const [lastGain, setLastGain] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [answers, setAnswers] = useState<AnswerRecord[]>([]);
   const [selectedOption, setSelectedOption] = useState<string>('');
   const [builtWords, setBuiltWords] = useState<number[]>([]);
   const [speakingText, setSpeakingText] = useState('');
   const [speakingAnalysis, setSpeakingAnalysis] = useState<TurnAnalysis | null>(null);
   const [checkState, setCheckState] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [showCompleteModal, setShowCompleteModal] = useState(false);
+  const quizSavedRef = useRef(false);
+  const lessonLocked = quotaExhausted && !isPro;
 
   // Voice recording for Speaking Question
   const [isRecording, setIsRecording] = useState(false);
@@ -113,7 +132,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   const [chatInput, setChatInput] = useState('');
   const [isChatThinking, setIsChatThinking] = useState(false);
   const [cefrLevel, setCefrLevel] = useState<CEFRLevel>(topic.level);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
 
   const currentQ: LessonQuestion = questions[qIndex] ?? questions[0];
   const shuffledBank = useMemo(
@@ -128,13 +147,18 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   useEffect(() => {
     setQIndex(0);
     setHearts(5);
+    setXpEarned(0);
+    setLastGain(0);
     setCorrectCount(0);
+    setAnswers([]);
+    setQuestions(getQuestionsForTopic(topic));
     setSelectedOption('');
     setBuiltWords([]);
     setSpeakingText('');
     setSpeakingAnalysis(null);
     setCheckState('idle');
     setShowCompleteModal(false);
+    quizSavedRef.current = false;
     setCefrLevel(topic.level);
     setChatMessages([
       {
@@ -165,7 +189,9 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
   }, [isRecording]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll only the chat message list (not the whole page) so mobile stays at the quiz on load.
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [chatMessages, isChatThinking]);
 
   const speakText = (text: string, customRate?: number) => {
@@ -218,7 +244,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       : selectedOption.length > 0;
 
   const handleCheckAnswer = () => {
-    if (!canCheck || checkState !== 'idle') return;
+    if (!canCheck || checkState !== 'idle' || lessonLocked) return;
 
     if (currentQ.type === 'speaking') {
       if (isRecording) {
@@ -230,7 +256,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       setCefrLevel(analysis.detectedLevel);
       const gained = analysis.overallScore >= 80 ? 35 : 25;
       setXpEarned((x) => x + gained);
+      setLastGain(gained);
       setCorrectCount((c) => c + 1);
+      setAnswers((prev) => [
+        ...prev,
+        { question: currentQ, userAnswer: speakingText.trim(), correct: true },
+      ]);
       setCheckState('correct');
       onTurnCompleted?.(analysis, gained);
       return;
@@ -243,18 +274,38 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
     const isRight = userAnswer.trim().toLowerCase() === currentQ.correctAnswer.trim().toLowerCase();
 
+    setAnswers((prev) => [...prev, { question: currentQ, userAnswer, correct: isRight }]);
+
     if (isRight) {
       setCheckState('correct');
       setXpEarned((x) => x + 25);
+      setLastGain(25);
       setCorrectCount((c) => c + 1);
     } else {
       setCheckState('wrong');
+      setLastGain(0);
       setHearts((h) => Math.max(0, h - 1));
     }
   };
 
   const handleNextQuestion = () => {
     if (qIndex + 1 >= questions.length) {
+      if (!quizSavedRef.current) {
+        quizSavedRef.current = true;
+        const correct = answers.filter((a) => a.correct).length;
+        const total = questions.length;
+        // Speaking XP is already awarded through onTurnCompleted, so only count the quiz part here.
+        const quizXp = answers.filter((a) => a.correct && a.question.type !== 'speaking').length * 25;
+        onQuizCompleted?.({
+          topicId: topic.id,
+          topicTitle: topic.title,
+          topicTitleVi: topic.titleVi,
+          correctCount: correct,
+          totalQuestions: total,
+          accuracy: Math.round((correct / Math.max(1, total)) * 100),
+          xpEarned: quizXp,
+        });
+      }
       setShowCompleteModal(true);
       return;
     }
@@ -264,26 +315,34 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
     setSpeakingText('');
     setSpeakingAnalysis(null);
     setCheckState('idle');
+    setLastGain(0);
   };
 
-  const handleRestartLesson = () => {
+  const handleRestartLesson = (subset?: LessonQuestion[]) => {
+    setQuestions(subset && subset.length > 0 ? subset : getQuestionsForTopic(topic));
     setQIndex(0);
     setHearts(5);
+    setXpEarned(0);
+    setLastGain(0);
     setCorrectCount(0);
+    setAnswers([]);
     setSelectedOption('');
     setBuiltWords([]);
     setSpeakingText('');
     setSpeakingAnalysis(null);
     setCheckState('idle');
     setShowCompleteModal(false);
+    quizSavedRef.current = false;
   };
+
+  const wrongQuestions = answers.filter((a) => !a.correct).map((a) => a.question);
 
   // Keyboard shortcuts (1-4 to select, Enter to check/next) like Duolingo
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (showCompleteModal) return;
+      if (showCompleteModal || lessonLocked) return;
 
       if (
         checkState === 'idle' &&
@@ -392,8 +451,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="duo-stat-pill tabular" style={{ background: '#fef6df', color: '#b45309' }}>
-            <Flame size={15} fill="#f59e0b" color="#f59e0b" /> 7
+          <span
+            className="duo-stat-pill tabular"
+            style={{ background: '#fef6df', color: '#b45309' }}
+            title={`Chuỗi ngày luyện tập liên tiếp: ${streakDays} ngày`}
+          >
+            <Flame size={15} fill="#f59e0b" color="#f59e0b" /> {streakDays}
           </span>
 
           <span className="duo-stat-pill tabular" style={{ background: '#141517', color: '#f5bd33' }}>
@@ -412,7 +475,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
       </div>
 
       {/* Main 2-Column Layout: LEFT = Duolingo Interactive Questions | RIGHT = AI Chatbot */}
-      <div className="arena-grid" style={{ gridTemplateColumns: 'minmax(0, 1.42fr) minmax(340px, 0.88fr)' }}>
+      <div className="arena-grid">
         {/* LEFT: DUOLINGO INTERACTIVE QUESTION CARD */}
         <div className="duo-chat-card" style={{ justifyContent: 'space-between' }}>
           {/* Question Header with Secondary Tools */}
@@ -450,7 +513,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               <button className="duo-btn-3d" style={{ padding: '6px 9px', fontSize: 12 }} onClick={onOpenSaved} title="Sổ tay đã lưu">
                 <Bookmark size={13} /> {savedExpressions.length}
               </button>
-              <button className="duo-btn-3d" style={{ padding: '6px 9px' }} onClick={handleRestartLesson} title="Làm lại từ Câu 1">
+              <button className="duo-btn-3d" style={{ padding: '6px 9px' }} onClick={() => handleRestartLesson()} title="Làm lại từ Câu 1">
                 <RotateCcw size={13} />
               </button>
               <button className="duo-btn-3d" style={{ padding: '6px 9px' }} onClick={onOpenSettings} title="Cài đặt AI">
@@ -461,10 +524,53 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
           {/* Question Interactive Body */}
           <div
-            key={currentQ.id}
+            key={lessonLocked ? 'quota-locked' : currentQ.id}
             className="question-enter"
             style={{ flex: 1, overflowY: 'auto', padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 18 }}
           >
+            {lessonLocked ? (
+              <div
+                style={{
+                  margin: 'auto 0',
+                  textAlign: 'center',
+                  padding: '28px 18px',
+                  border: '2px dashed #e7e2d9',
+                  borderRadius: 18,
+                  background: '#fcfbf8',
+                }}
+              >
+                <div
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 16,
+                    background: '#141517',
+                    color: '#f5bd33',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    margin: '0 auto 12px',
+                  }}
+                >
+                  <Lock size={24} />
+                </div>
+                <h2 className="display-font" style={{ fontSize: 20, fontWeight: 800 }}>
+                  Hết 15 phút miễn phí hôm nay
+                </h2>
+                <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 6, maxWidth: 420, marginInline: 'auto' }}>
+                  Bạn vẫn có thể xem lại lịch sử và sổ tay. Quay lại vào ngày mai để tiếp tục 15 phút miễn phí, hoặc nâng cấp Pro để luyện không giới hạn.
+                </p>
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+                  <button className="duo-btn-3d gold" style={{ padding: '10px 20px' }} onClick={onOpenPricing}>
+                    Xem gói Pro
+                  </button>
+                  <button className="duo-btn-3d" style={{ padding: '10px 18px' }} onClick={onOpenTopics}>
+                    Chọn chủ đề khác
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <>
             <div>
               <h2 className="display-font" style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.35 }}>
                 {currentQ.promptVi}
@@ -520,7 +626,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
 
             {/* TYPE 1 & 4: MULTIPLE CHOICE / GRAMMAR FIX */}
             {(currentQ.type === 'mcq' || currentQ.type === 'grammar_fix') && currentQ.options && (
-              <div style={{ display: 'grid', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
                 {currentQ.options.map((opt, idx) => {
                   const isSelected = selectedOption === opt;
                   const showCorrect = checkState !== 'idle' && opt === currentQ.correctAnswer;
@@ -769,9 +875,12 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 )}
               </div>
             )}
+            </>
+            )}
           </div>
 
           {/* DUOLINGO BOTTOM CHECK / RESULT BANNER */}
+          {!lessonLocked && (
           <div
             key={checkState}
             className={checkState !== 'idle' ? 'banner-pop' : ''}
@@ -834,7 +943,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                         color: checkState === 'correct' ? '#15803d' : '#b91c1c',
                       }}
                     >
-                      {checkState === 'correct' ? 'Chính xác! +25 XP' : 'Chưa đúng rồi!'}
+                      {checkState === 'correct'
+                        ? currentQ.type === 'speaking'
+                          ? `Tuyệt vời! +${lastGain} XP`
+                          : `Chính xác! +${lastGain} XP`
+                        : 'Chưa đúng rồi!'}
                     </div>
                     <div style={{ fontSize: 12.5, color: '#374151', marginTop: 2 }}>
                       {checkState === 'wrong' && (
@@ -858,12 +971,13 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               </>
             )}
           </div>
+          )}
         </div>
 
         {/* RIGHT: AI CHATBOT HELPER (ASK ANYTHING ABOUT THE LESSON OR DEBATE) */}
         <div
-          className="duo-feedback-card"
-          style={{ padding: 0, overflow: 'hidden', gap: 0, height: 'calc(100vh - 210px)', minHeight: 540 }}
+          className="duo-feedback-card arena-chat-card"
+          style={{ padding: 0, overflow: 'hidden', gap: 0 }}
         >
           {/* Chatbot Dark Header */}
           <div
@@ -925,7 +1039,7 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
           </div>
 
           {/* Chatbot Messages */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 12, background: '#ffffff' }}>
+          <div ref={chatScrollRef} style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 12, background: '#ffffff' }}>
             {chatMessages.map((m) => (
               <div key={m.id} className={`msg-row ${m.role}`} style={{ maxWidth: '92%' }}>
                 <div
@@ -949,7 +1063,6 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
                 <Sparkles size={13} color="#f5bd33" /> Trợ lý AI đang trả lời...
               </div>
             )}
-            <div ref={chatEndRef} />
           </div>
 
           {/* Quick Ask Pills + Chatbot Input */}
@@ -1005,11 +1118,11 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
         <div className="modal-backdrop" onClick={() => setShowCompleteModal(false)}>
           <div
             className="modal-box"
-            style={{ maxWidth: 440, textAlign: 'center', borderRadius: 22 }}
+            style={{ maxWidth: 560, maxHeight: '88vh', overflowY: 'auto', textAlign: 'center', borderRadius: 22 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="icon-btn" onClick={() => setShowCompleteModal(false)}>
+              <button className="icon-btn" aria-label="Đóng" onClick={() => setShowCompleteModal(false)}>
                 <X size={14} />
               </button>
             </div>
@@ -1044,17 +1157,65 @@ export const PracticeArena: React.FC<PracticeArenaProps> = ({
               <div style={{ background: '#fef6df', color: '#141517', borderRadius: 14, padding: 14, border: '1.5px solid #f5bd33' }}>
                 <div style={{ fontSize: 11, textTransform: 'uppercase', opacity: 0.75, fontWeight: 700 }}>Độ chính xác</div>
                 <div className="display-font tabular" style={{ fontSize: 26, fontWeight: 800 }}>
-                  {Math.round((correctCount / questions.length) * 100)}%
+                  {Math.round((correctCount / Math.max(1, questions.length)) * 100)}%
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button className="duo-btn-3d" style={{ flex: 1, padding: '10px' }} onClick={handleRestartLesson}>
+            {answers.length > 0 && (
+              <div style={{ textAlign: 'left', marginBottom: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, marginBottom: 8 }}>
+                  <ListChecks size={15} /> Xem lại bài làm ({correctCount}/{questions.length} câu đúng)
+                </div>
+                <div style={{ display: 'grid', gap: 7, maxHeight: 230, overflowY: 'auto', paddingRight: 2 }}>
+                  {answers.map((a, idx) => (
+                    <div
+                      key={`${a.question.id}-${idx}`}
+                      style={{
+                        borderRadius: 11,
+                        padding: '9px 11px',
+                        border: `1.5px solid ${a.correct ? '#86efac' : '#fca5a5'}`,
+                        background: a.correct ? '#f0fdf4' : '#fef2f2',
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}>
+                        {a.correct ? (
+                          <CheckCircle2 size={14} color="#16a34a" />
+                        ) : (
+                          <XCircle size={14} color="#dc2626" />
+                        )}
+                        <span>Câu {idx + 1} · {a.question.badge}</span>
+                      </div>
+                      {!a.correct && (
+                        <div style={{ marginTop: 4, color: '#7f1d1d' }}>
+                          Bạn trả lời: <em>{a.userAnswer || '(bỏ trống)'}</em>
+                        </div>
+                      )}
+                      <div style={{ marginTop: 4, color: '#14532d' }}>
+                        Đáp án: <strong>{a.question.correctAnswer}</strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {wrongQuestions.length > 0 && (
+                <button
+                  className="duo-btn-3d gold"
+                  style={{ flex: '1 1 100%', padding: '10px' }}
+                  onClick={() => handleRestartLesson(wrongQuestions)}
+                >
+                  Luyện lại {wrongQuestions.length} câu sai
+                </button>
+              )}
+              <button className="duo-btn-3d" style={{ flex: 1, padding: '10px' }} onClick={() => handleRestartLesson()}>
                 Làm lại bài này
               </button>
               <button
-                className="duo-btn-3d gold"
+                className="duo-btn-3d"
                 style={{ flex: 1, padding: '10px' }}
                 onClick={() => {
                   setShowCompleteModal(false);

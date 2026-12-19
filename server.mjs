@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { attachGlobalWorldHub } from './globalHub.mjs';
+import { handleApi } from './api.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(__dirname, 'dist');
@@ -31,7 +32,15 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  const rawUrl = req.url || '/';
+  const urlPath = decodeURIComponent(rawUrl.split('?')[0]);
+
+  // Account + progress sync API
+  if (urlPath === '/api' || urlPath.startsWith('/api/')) {
+    handleApi(req, res);
+    return;
+  }
+
   const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
   let filePath = path.join(DIST_DIR, safePath === '/' || safePath === '\\' ? 'index.html' : safePath);
 

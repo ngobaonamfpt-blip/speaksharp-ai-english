@@ -92,6 +92,18 @@ export interface SavedExpression {
   topicTitle: string;
 }
 
+export interface QuizAttempt {
+  id: string;
+  topicId: string;
+  topicTitle: string;
+  topicTitleVi: string;
+  date: string;
+  correctCount: number;
+  totalQuestions: number;
+  accuracy: number;
+  xpEarned: number;
+}
+
 export interface StudentRecord {
   id: string;
   name: string;
