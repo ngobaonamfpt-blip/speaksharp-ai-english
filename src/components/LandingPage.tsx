@@ -5,7 +5,6 @@ import {
   BookOpen,
   Building2,
   CheckCircle2,
-  Cloud,
   Gavel,
   Globe,
   GraduationCap,
@@ -49,13 +48,6 @@ const PHONE_SAMPLES = [
     ipa: '/ˈkɒnfɪdəns/',
     vi: 'Theo quan điểm của tôi, luyện nói mỗi ngày tạo nên sự tự tin thật sự.',
   },
-];
-
-const HERO_FACTS = [
-  { icon: <BookOpen size={15} />, label: '48 Unit SGK Global Success lớp 6–9' },
-  { icon: <Mic size={15} />, label: 'Chấm phát âm IPA & sửa ngữ pháp tức thì' },
-  { icon: <Globe size={15} />, label: '4 bản đồ Thế giới 3D Online' },
-  { icon: <Cloud size={15} />, label: 'Tài khoản + đồng bộ tiến độ' },
 ];
 
 const MINI_DEMO = [
@@ -207,15 +199,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Đã có tài khoản? Đăng nhập để đồng bộ tiến độ
                 </button>
               )}
-            </div>
-
-            <div className="hero-fact-row hero-enter hero-enter-d3">
-              {HERO_FACTS.map((fact) => (
-                <div className="hero-fact" key={fact.label}>
-                  <span className="hero-fact-icon">{fact.icon}</span>
-                  <span>{fact.label}</span>
-                </div>
-              ))}
             </div>
           </div>
 
