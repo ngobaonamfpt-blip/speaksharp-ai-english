@@ -120,7 +120,7 @@ export function attachGlobalWorldHub(httpServer) {
     });
   });
 
-  // Periodic cleanup of stale connections (> 30s without heartbeat)
+  // Periodic cleanup of stale connections (> 30s without heartbeat) & WS keepalive ping for cloud proxies
   const cleanupTimer = setInterval(() => {
     const cutoff = Date.now() - 30000;
     for (const [worldName, players] of worlds.entries()) {
@@ -128,6 +128,15 @@ export function attachGlobalWorldHub(httpServer) {
         if (p.lastSeen < cutoff) {
           players.delete(id);
           broadcastWorld(worldName, { type: 'leave', id });
+        }
+      }
+    }
+    for (const client of wss.clients) {
+      if (client.readyState === WebSocket.OPEN) {
+        try {
+          client.ping();
+        } catch {
+          // ignore transient socket error
         }
       }
     }

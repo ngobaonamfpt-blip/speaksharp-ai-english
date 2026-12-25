@@ -35,6 +35,17 @@ const server = http.createServer((req, res) => {
   const rawUrl = req.url || '/';
   const urlPath = decodeURIComponent(rawUrl.split('?')[0]);
 
+  if (urlPath === '/healthz') {
+    const body = '{"ok":true}';
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'no-store',
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+    return;
+  }
+
   // Account + progress sync API
   if (urlPath === '/api' || urlPath.startsWith('/api/')) {
     handleApi(req, res);
@@ -64,6 +75,10 @@ const server = http.createServer((req, res) => {
       'Content-Length': end - start + 1,
       'Content-Type': contentType,
     });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     fs.createReadStream(filePath, { start, end }).pipe(res);
     return;
   }
@@ -73,6 +88,10 @@ const server = http.createServer((req, res) => {
     'Content-Length': stat.size,
     'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
   });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
   fs.createReadStream(filePath).pipe(res);
 });
 
