@@ -763,7 +763,6 @@ export const RoleplayWorld3D: React.FC<RoleplayWorld3DProps> = ({
     let lowFpsStreak = 0;
     let appliedGfx: GraphicsQuality | null = null;
     let lastNetSend = 0;
-    let lastDialogRender = 0;
     let frameCount = 0;
     const lookTarget = new Vector3();
     const camGoal = new Vector3();
@@ -783,11 +782,6 @@ export const RoleplayWorld3D: React.FC<RoleplayWorld3DProps> = ({
       frameId = requestAnimationFrame(tick);
       if (document.hidden) return;
       const now = performance.now();
-      // Throttle 3D rendering to ~18 FPS while NPC English dialogue is open (keeps mic smooth & laptop cool!)
-      if (liveDialogOpenRef.current) {
-        if (now - lastDialogRender < 55) return;
-        lastDialogRender = now;
-      }
       const delta = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
       const elapsed = (now - startT) / 1000;
